@@ -1,0 +1,538 @@
+{
+  "generated_at": "2026-12-09T11:06:48.234637+00:00",
+  "classes": [
+    "AM",
+    "FM",
+    "BPSK",
+    "QPSK",
+    "8PSK",
+    "16QAM",
+    "Noise"
+  ],
+  "dataset_size": 10500,
+  "split_sizes": {
+    "train": 7350,
+    "val": 1575,
+    "test": 1575
+  },
+  "models": {
+    "random_forest": {
+      "accuracy": 0.7917,
+      "macro_f1": 0.7922,
+      "weighted_f1": 0.7922,
+      "per_class": {
+        "AM": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "support": 225
+        },
+        "FM": {
+          "precision": 0.8899,
+          "recall": 0.8622,
+          "f1": 0.8758,
+          "support": 225
+        },
+        "BPSK": {
+          "precision": 0.7321,
+          "recall": 0.68,
+          "f1": 0.7051,
+          "support": 225
+        },
+        "QPSK": {
+          "precision": 0.6376,
+          "recall": 0.6489,
+          "f1": 0.6432,
+          "support": 225
+        },
+        "8PSK": {
+          "precision": 0.5947,
+          "recall": 0.6,
+          "f1": 0.5973,
+          "support": 225
+        },
+        "16QAM": {
+          "precision": 0.6983,
+          "recall": 0.7511,
+          "f1": 0.7238,
+          "support": 225
+        },
+        "Noise": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "support": 225
+        }
+      },
+      "confusion_matrix_raw": [
+        [
+          225,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          194,
+          3,
+          8,
+          16,
+          4,
+          0
+        ],
+        [
+          0,
+          2,
+          153,
+          16,
+          22,
+          32,
+          0
+        ],
+        [
+          0,
+          2,
+          14,
+          146,
+          45,
+          18,
+          0
+        ],
+        [
+          0,
+          11,
+          14,
+          46,
+          135,
+          19,
+          0
+        ],
+        [
+          0,
+          9,
+          25,
+          13,
+          9,
+          169,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          225
+        ]
+      ],
+      "confusion_matrix_normalized": [
+        [
+          1.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.8622,
+          0.0133,
+          0.0356,
+          0.0711,
+          0.0178,
+          0.0
+        ],
+        [
+          0.0,
+          0.0089,
+          0.68,
+          0.0711,
+          0.0978,
+          0.1422,
+          0.0
+        ],
+        [
+          0.0,
+          0.0089,
+          0.0622,
+          0.6489,
+          0.2,
+          0.08,
+          0.0
+        ],
+        [
+          0.0,
+          0.0489,
+          0.0622,
+          0.2044,
+          0.6,
+          0.0844,
+          0.0
+        ],
+        [
+          0.0,
+          0.04,
+          0.1111,
+          0.0578,
+          0.04,
+          0.7511,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ]
+    },
+    "svm": {
+      "accuracy": 0.7905,
+      "macro_f1": 0.7898,
+      "weighted_f1": 0.7898,
+      "per_class": {
+        "AM": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "support": 225
+        },
+        "FM": {
+          "precision": 0.8873,
+          "recall": 0.84,
+          "f1": 0.863,
+          "support": 225
+        },
+        "BPSK": {
+          "precision": 0.7711,
+          "recall": 0.6889,
+          "f1": 0.7277,
+          "support": 225
+        },
+        "QPSK": {
+          "precision": 0.7079,
+          "recall": 0.56,
+          "f1": 0.6253,
+          "support": 225
+        },
+        "8PSK": {
+          "precision": 0.5787,
+          "recall": 0.6533,
+          "f1": 0.6138,
+          "support": 225
+        },
+        "16QAM": {
+          "precision": 0.6617,
+          "recall": 0.7911,
+          "f1": 0.7206,
+          "support": 225
+        },
+        "Noise": {
+          "precision": 0.9574,
+          "recall": 1.0,
+          "f1": 0.9783,
+          "support": 225
+        }
+      },
+      "confusion_matrix_raw": [
+        [
+          225,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          189,
+          2,
+          2,
+          20,
+          12,
+          0
+        ],
+        [
+          0,
+          2,
+          155,
+          10,
+          22,
+          36,
+          0
+        ],
+        [
+          0,
+          6,
+          11,
+          126,
+          58,
+          22,
+          2
+        ],
+        [
+          0,
+          10,
+          13,
+          31,
+          147,
+          21,
+          3
+        ],
+        [
+          0,
+          6,
+          20,
+          9,
+          7,
+          178,
+          5
+        ],
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          225
+        ]
+      ],
+      "confusion_matrix_normalized": [
+        [
+          1.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.84,
+          0.0089,
+          0.0089,
+          0.0889,
+          0.0533,
+          0.0
+        ],
+        [
+          0.0,
+          0.0089,
+          0.6889,
+          0.0444,
+          0.0978,
+          0.16,
+          0.0
+        ],
+        [
+          0.0,
+          0.0267,
+          0.0489,
+          0.56,
+          0.2578,
+          0.0978,
+          0.0089
+        ],
+        [
+          0.0,
+          0.0444,
+          0.0578,
+          0.1378,
+          0.6533,
+          0.0933,
+          0.0133
+        ],
+        [
+          0.0,
+          0.0267,
+          0.0889,
+          0.04,
+          0.0311,
+          0.7911,
+          0.0222
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ]
+    }
+  },
+  "accuracy_vs_snr": [
+    {
+      "snr_db": -10,
+      "random_forest": 0.3812,
+      "svm": 0.2938
+    },
+    {
+      "snr_db": -5,
+      "random_forest": 0.4604,
+      "svm": 0.4062
+    },
+    {
+      "snr_db": 0,
+      "random_forest": 0.5792,
+      "svm": 0.55
+    },
+    {
+      "snr_db": 5,
+      "random_forest": 0.7979,
+      "svm": 0.7937
+    },
+    {
+      "snr_db": 10,
+      "random_forest": 0.9479,
+      "svm": 0.9667
+    },
+    {
+      "snr_db": 20,
+      "random_forest": 0.9917,
+      "svm": 0.9979
+    }
+  ],
+  "feature_importances": [
+    {
+      "feature": "spectral_kurtosis",
+      "importance": 0.1128
+    },
+    {
+      "feature": "f_inst_std",
+      "importance": 0.0745
+    },
+    {
+      "feature": "rad_hist_0",
+      "importance": 0.0719
+    },
+    {
+      "feature": "f_inst_kurtosis",
+      "importance": 0.0698
+    },
+    {
+      "feature": "num_psd_peaks_10db",
+      "importance": 0.063
+    },
+    {
+      "feature": "spectral_entropy",
+      "importance": 0.0551
+    },
+    {
+      "feature": "f_inst_max_abs",
+      "importance": 0.0441
+    },
+    {
+      "feature": "estimated_snr_db",
+      "importance": 0.0423
+    },
+    {
+      "feature": "amp_kurtosis",
+      "importance": 0.04
+    },
+    {
+      "feature": "rad_hist_1",
+      "importance": 0.0393
+    },
+    {
+      "feature": "psd_peak_to_median_db",
+      "importance": 0.0372
+    },
+    {
+      "feature": "rad_hist_2",
+      "importance": 0.0359
+    },
+    {
+      "feature": "amp_std_over_mean",
+      "importance": 0.0294
+    },
+    {
+      "feature": "amp_skew",
+      "importance": 0.028
+    },
+    {
+      "feature": "amp_std",
+      "importance": 0.0265
+    },
+    {
+      "feature": "norm_bw_99",
+      "importance": 0.0264
+    },
+    {
+      "feature": "spectral_flatness",
+      "importance": 0.0264
+    },
+    {
+      "feature": "amp_mean",
+      "importance": 0.0262
+    },
+    {
+      "feature": "rad_hist_4",
+      "importance": 0.0236
+    },
+    {
+      "feature": "cumulant_c42_abs",
+      "importance": 0.0209
+    },
+    {
+      "feature": "rad_hist_3",
+      "importance": 0.019
+    },
+    {
+      "feature": "rad_hist_5",
+      "importance": 0.0144
+    },
+    {
+      "feature": "cumulant_c41_abs",
+      "importance": 0.012
+    },
+    {
+      "feature": "amp_max_over_mean",
+      "importance": 0.0111
+    },
+    {
+      "feature": "cumulant_c40_abs",
+      "importance": 0.0109
+    },
+    {
+      "feature": "papr_db",
+      "importance": 0.0109
+    },
+    {
+      "feature": "cumulant_c20_abs",
+      "importance": 0.0107
+    },
+    {
+      "feature": "rad_hist_6",
+      "importance": 0.0105
+    },
+    {
+      "feature": "rad_hist_7",
+      "importance": 0.007
+    }
+  ],
+  "anomaly": {
+    "normal_test_count": 1348,
+    "false_positive_rate": 0.0215,
+    "samples_per_anomaly_type": 90,
+    "detection_rates": {
+      "cw_spur": 0.8778,
+      "burst": 1.0,
+      "wideband_jammer": 0.0
+    }
+  }
+}

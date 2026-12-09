@@ -1,0 +1,233 @@
+{
+  "model_name": "svm",
+  "class_order": [
+    "AM",
+    "FM",
+    "BPSK",
+    "QPSK",
+    "8PSK",
+    "16QAM",
+    "Noise"
+  ],
+  "feature_names": [
+    "amp_mean",
+    "amp_std",
+    "amp_skew",
+    "amp_kurtosis",
+    "amp_std_over_mean",
+    "amp_max_over_mean",
+    "f_inst_std",
+    "f_inst_kurtosis",
+    "f_inst_max_abs",
+    "cumulant_c20_abs",
+    "cumulant_c40_abs",
+    "cumulant_c41_abs",
+    "cumulant_c42_abs",
+    "spectral_entropy",
+    "norm_bw_99",
+    "spectral_flatness",
+    "spectral_kurtosis",
+    "psd_peak_to_median_db",
+    "num_psd_peaks_10db",
+    "papr_db",
+    "estimated_snr_db",
+    "rad_hist_0",
+    "rad_hist_1",
+    "rad_hist_2",
+    "rad_hist_3",
+    "rad_hist_4",
+    "rad_hist_5",
+    "rad_hist_6",
+    "rad_hist_7"
+  ],
+  "trained_at": "2026-12-09T11:06:28.707334+00:00",
+  "sklearn_version": "1.9.1",
+  "dataset_size": 10500,
+  "snr_range_db": [
+    -10,
+    20
+  ],
+  "metrics": {
+    "accuracy": 0.7905,
+    "macro_f1": 0.7898,
+    "weighted_f1": 0.7898,
+    "per_class": {
+      "AM": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "support": 225
+      },
+      "FM": {
+        "precision": 0.8873,
+        "recall": 0.84,
+        "f1": 0.863,
+        "support": 225
+      },
+      "BPSK": {
+        "precision": 0.7711,
+        "recall": 0.6889,
+        "f1": 0.7277,
+        "support": 225
+      },
+      "QPSK": {
+        "precision": 0.7079,
+        "recall": 0.56,
+        "f1": 0.6253,
+        "support": 225
+      },
+      "8PSK": {
+        "precision": 0.5787,
+        "recall": 0.6533,
+        "f1": 0.6138,
+        "support": 225
+      },
+      "16QAM": {
+        "precision": 0.6617,
+        "recall": 0.7911,
+        "f1": 0.7206,
+        "support": 225
+      },
+      "Noise": {
+        "precision": 0.9574,
+        "recall": 1.0,
+        "f1": 0.9783,
+        "support": 225
+      }
+    },
+    "confusion_matrix_raw": [
+      [
+        225,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        189,
+        2,
+        2,
+        20,
+        12,
+        0
+      ],
+      [
+        0,
+        2,
+        155,
+        10,
+        22,
+        36,
+        0
+      ],
+      [
+        0,
+        6,
+        11,
+        126,
+        58,
+        22,
+        2
+      ],
+      [
+        0,
+        10,
+        13,
+        31,
+        147,
+        21,
+        3
+      ],
+      [
+        0,
+        6,
+        20,
+        9,
+        7,
+        178,
+        5
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        225
+      ]
+    ],
+    "confusion_matrix_normalized": [
+      [
+        1.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      [
+        0.0,
+        0.84,
+        0.0089,
+        0.0089,
+        0.0889,
+        0.0533,
+        0.0
+      ],
+      [
+        0.0,
+        0.0089,
+        0.6889,
+        0.0444,
+        0.0978,
+        0.16,
+        0.0
+      ],
+      [
+        0.0,
+        0.0267,
+        0.0489,
+        0.56,
+        0.2578,
+        0.0978,
+        0.0089
+      ],
+      [
+        0.0,
+        0.0444,
+        0.0578,
+        0.1378,
+        0.6533,
+        0.0933,
+        0.0133
+      ],
+      [
+        0.0,
+        0.0267,
+        0.0889,
+        0.04,
+        0.0311,
+        0.7911,
+        0.0222
+      ],
+      [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ]
+    ]
+  },
+  "best_params": {
+    "C": 10.0,
+    "val_accuracy": 0.7702
+  }
+}

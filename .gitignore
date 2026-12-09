@@ -1,0 +1,30 @@
+# Dependencies & build artifacts
+node_modules/
+.next/
+out/
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+
+# Local storage & generated datasets
+backend/storage/
+backend/datasets/*
+!backend/datasets/samples/
+
+# Environment files
+.env*
+!.env.example
+frontend/.env.local
+
+# Test & lint caches
+.pytest_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# OS / IDE
+.DS_Store
+Thumbs.db
+.neon

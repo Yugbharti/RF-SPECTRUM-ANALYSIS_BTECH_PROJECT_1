@@ -1,0 +1,102 @@
+[
+  {
+    "name": "am_broadcast_15db",
+    "filename": "am_broadcast_15db.npy",
+    "file_format": "npy",
+    "sample_rate_hz": 1000000.0,
+    "center_freq_hz": null,
+    "num_samples": 16384,
+    "true_label": "AM",
+    "description": "Amplitude-modulated multi-tone signal at 15 dB SNR (.npy)."
+  },
+  {
+    "name": "fm_wideband_18db",
+    "filename": "fm_wideband_18db.npz",
+    "file_format": "npz",
+    "sample_rate_hz": 1000000.0,
+    "center_freq_hz": 98500000.0,
+    "num_samples": 16384,
+    "true_label": "FM",
+    "description": "Frequency-modulated signal at 18 dB SNR with center frequency (.npz)."
+  },
+  {
+    "name": "bpsk_clean_14db",
+    "filename": "bpsk_clean_14db.npy",
+    "file_format": "npy",
+    "sample_rate_hz": 1000000.0,
+    "center_freq_hz": null,
+    "num_samples": 16384,
+    "true_label": "BPSK",
+    "description": "RRC-shaped BPSK signal at 14 dB SNR (.npy)."
+  },
+  {
+    "name": "qpsk_moderate_10db",
+    "filename": "qpsk_moderate_10db.complex64",
+    "file_format": "complex64",
+    "sample_rate_hz": 1000000.0,
+    "center_freq_hz": 433920000.0,
+    "num_samples": 16384,
+    "true_label": "QPSK",
+    "description": "RRC-shaped QPSK signal at 10 dB SNR in raw interleaved float32 (.complex64)."
+  },
+  {
+    "name": "8psk_12db",
+    "filename": "8psk_12db.npy",
+    "file_format": "npy",
+    "sample_rate_hz": 1500000.0,
+    "center_freq_hz": null,
+    "num_samples": 16384,
+    "true_label": "8PSK",
+    "description": "8PSK constellation at 12 dB SNR, 1.5 MHz sample rate (.npy)."
+  },
+  {
+    "name": "16qam_high_20db",
+    "filename": "16qam_high_20db.npy",
+    "file_format": "npy",
+    "sample_rate_hz": 2000000.0,
+    "center_freq_hz": null,
+    "num_samples": 16384,
+    "true_label": "16QAM",
+    "description": "16QAM signal at 20 dB SNR, 2 MHz sample rate (.npy)."
+  },
+  {
+    "name": "qpsk_low_snr_0db",
+    "filename": "qpsk_low_snr_0db.csv",
+    "file_format": "csv",
+    "sample_rate_hz": 1000000.0,
+    "center_freq_hz": null,
+    "num_samples": 8192,
+    "true_label": "QPSK",
+    "description": "Low-SNR QPSK signal at 0 dB SNR in CSV I/Q format (.csv)."
+  },
+  {
+    "name": "awgn_noise_baseline",
+    "filename": "awgn_noise_baseline.npy",
+    "file_format": "npy",
+    "sample_rate_hz": 1000000.0,
+    "center_freq_hz": null,
+    "num_samples": 16384,
+    "true_label": "Noise",
+    "description": "Complex white Gaussian noise baseline (.npy)."
+  },
+  {
+    "name": "bpsk_cw_spur_anomaly",
+    "filename": "bpsk_cw_spur_anomaly.npy",
+    "file_format": "npy",
+    "sample_rate_hz": 1000000.0,
+    "center_freq_hz": null,
+    "num_samples": 16384,
+    "true_label": "BPSK",
+    "description": "BPSK signal with an injected strong CW spur anomaly (.npy)."
+  },
+  {
+    "name": "fm_burst_anomaly",
+    "filename": "fm_burst_anomaly.npy",
+    "file_format": "npy",
+    "sample_rate_hz": 1000000.0,
+    "center_freq_hz": null,
+    "num_samples": 16384,
+    "true_label": "FM",
+    "description": "FM signal with an injected high-power transient burst anomaly (.npy)."
+  }
+]
