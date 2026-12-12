@@ -12,6 +12,9 @@ venv/
 backend/storage/
 backend/datasets/*
 !backend/datasets/samples/
+!backend/datasets/radioml2016a/
+backend/datasets/radioml2016a/*
+!backend/datasets/radioml2016a/DATASET_CARD.json
 
 # Environment files
 .env*

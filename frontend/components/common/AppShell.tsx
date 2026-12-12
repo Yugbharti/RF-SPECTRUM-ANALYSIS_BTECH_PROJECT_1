@@ -11,6 +11,7 @@ import type { HealthResponse } from "@/types/api";
 const NAV_ITEMS = [
   { href: "/dashboard", label: "Dashboard" },
   { href: "/analyzer", label: "Analyzer" },
+  { href: "/multi-signal", label: "Multi-Signal" },
   { href: "/classification", label: "Classification" },
   { href: "/anomalies", label: "Anomalies" },
   { href: "/history", label: "History" },

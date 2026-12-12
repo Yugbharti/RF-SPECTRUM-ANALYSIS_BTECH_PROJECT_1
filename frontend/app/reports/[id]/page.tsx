@@ -86,8 +86,14 @@ function ReportDetailContent() {
               Back to Analyzer
             </Link>
             <a
-              href={getReportDownloadUrl(signalId, "md")}
+              href={getReportDownloadUrl(signalId, "pdf")}
               className="px-3 py-1.5 rounded bg-[#2DD4BF] text-[#0B0E14] text-xs font-semibold hover:opacity-90"
+            >
+              Download PDF
+            </a>
+            <a
+              href={getReportDownloadUrl(signalId, "md")}
+              className="px-3 py-1.5 rounded border border-[#1F2735] text-xs text-[#E6EDF3] hover:border-[#2DD4BF]"
             >
               Download Markdown
             </a>

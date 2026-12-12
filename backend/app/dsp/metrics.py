@@ -8,7 +8,7 @@ from app.models.schemas import SignalMetrics
 _EPS = 1e-12
 
 
-def compute_signal_metrics(iq: np.ndarray, fs: float) -> SignalMetrics:
+def compute_signal_metrics(iq: np.ndarray, fs: float, nperseg: int | None = None) -> SignalMetrics:
     """
     Compute RF signal quality and spectral metrics on a complex IQ array.
 
@@ -25,7 +25,7 @@ def compute_signal_metrics(iq: np.ndarray, fs: float) -> SignalMetrics:
     signal_power_db = 10.0 * np.log10(mean_power + _EPS)
     papr_db = 10.0 * np.log10((max_power + _EPS) / (mean_power + _EPS))
 
-    freqs, psd_lin, _ = compute_welch_psd(raw, fs=fs)
+    freqs, psd_lin, _ = compute_welch_psd(raw, fs=fs, nperseg=nperseg)
     df = float(abs(freqs[1] - freqs[0])) if len(freqs) > 1 else fs
 
     # Peak frequency

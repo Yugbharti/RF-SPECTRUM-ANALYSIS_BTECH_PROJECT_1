@@ -1,0 +1,43 @@
+{
+  "model_name": "hybrid_fusion",
+  "components": [
+    "hybrid_histgb",
+    "cnn_1d"
+  ],
+  "w_cnn": 0.6,
+  "w_histgb": 0.4,
+  "window_length": 128,
+  "class_order": [
+    "8PSK",
+    "AM-DSB",
+    "AM-SSB",
+    "BPSK",
+    "CPFSK",
+    "GFSK",
+    "PAM4",
+    "QAM16",
+    "QAM64",
+    "QPSK",
+    "WBFM"
+  ],
+  "trained_at": "2026-12-12T09:03:04.705239+00:00",
+  "val_accuracy": 0.5068,
+  "metrics": {
+    "all_snr": {
+      "count": 33000,
+      "class_acc": 0.5059,
+      "macro_f1": 0.537,
+      "family_acc": 0.6545,
+      "selective_acc": 0.9729,
+      "coverage": 0.3234
+    },
+    "high_snr_ge10": {
+      "count": 8250,
+      "class_acc": 0.7915,
+      "macro_f1": 0.785,
+      "family_acc": 0.92,
+      "selective_acc": 0.9818,
+      "coverage": 0.6255
+    }
+  }
+}

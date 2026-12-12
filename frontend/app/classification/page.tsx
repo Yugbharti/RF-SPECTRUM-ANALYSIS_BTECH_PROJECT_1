@@ -11,17 +11,23 @@ import {
   ApiError,
   classifySignal,
   getModelMetrics,
+  getRadioMLDemoInfo,
   listSignals,
+  runRadioMLBatchDemo,
 } from "@/services/api";
 import type {
   ClassificationResult,
   ModelEvaluationResponse,
+  ModelProfile,
+  RadioMLBatchResult,
+  RadioMLDemoInfo,
   SignalMeta,
 } from "@/types/api";
 
 export default function ClassificationPage() {
   const [signals, setSignals] = useState<SignalMeta[]>([]);
   const [selectedId, setSelectedId] = useState<string>("");
+  const [modelProfile, setModelProfile] = useState<ModelProfile>("radioml");
   const [rfResult, setRfResult] = useState<ClassificationResult | null>(null);
   const [svmResult, setSvmResult] = useState<ClassificationResult | null>(null);
   const [clfLoading, setClfLoading] = useState(false);
@@ -32,6 +38,12 @@ export default function ClassificationPage() {
   );
   const [evalLoading, setEvalLoading] = useState(true);
   const [evalError, setEvalError] = useState<string | null>(null);
+  const [demoInfo, setDemoInfo] = useState<RadioMLDemoInfo | null>(null);
+  const [batchSnr, setBatchSnr] = useState<number>(18);
+  const [batchLoading, setBatchLoading] = useState(false);
+  const [batchResult, setBatchResult] = useState<RadioMLBatchResult | null>(
+    null,
+  );
 
   useEffect(() => {
     const c = new AbortController();
@@ -57,6 +69,10 @@ export default function ClassificationPage() {
       })
       .finally(() => setEvalLoading(false));
 
+    getRadioMLDemoInfo(c.signal)
+      .then(setDemoInfo)
+      .catch(() => {});
+
     return () => c.abort();
   }, []);
 
@@ -64,8 +80,8 @@ export default function ClassificationPage() {
     if (!selectedId) return;
     const c = new AbortController();
     Promise.all([
-      classifySignal(selectedId, "random_forest", c.signal),
-      classifySignal(selectedId, "svm", c.signal),
+      classifySignal(selectedId, "random_forest", c.signal, modelProfile),
+      classifySignal(selectedId, "svm", c.signal, modelProfile),
     ])
       .then(([rf, svm]) => {
         setRfResult(rf);
@@ -80,7 +96,7 @@ export default function ClassificationPage() {
       })
       .finally(() => setClfLoading(false));
     return () => c.abort();
-  }, [selectedId]);
+  }, [selectedId, modelProfile]);
 
   return (
     <AppShell>
@@ -93,25 +109,49 @@ export default function ClassificationPage() {
             Compare Random Forest and RBF SVM predictions and inspect held-out
             test performance.
           </p>
+          <p className="text-xs text-[#F59E0B] mt-2">
+            Model trained on {evalData?.dataset?.name ?? "RadioML 2016.10A"}{" "}
+            (synthetic benchmark{evalData?.dataset?.license ? `, ${evalData.dataset.license}` : ""}).
+            Results on real recordings may differ.
+          </p>
         </header>
 
         <Panel
           title="Signal Classification Comparison"
           subtitle="Run RF and SVM side-by-side on any stored capture"
           action={
-            <select
-              aria-label="Select signal to classify"
-              value={selectedId}
-              onChange={(e) => setSelectedId(e.target.value)}
-              className="rounded bg-[#0B0E14] border border-[#1F2735] px-3 py-1.5 text-xs text-[#E6EDF3]"
-            >
-              {signals.length === 0 && <option value="">No signals</option>}
-              {signals.map((s) => (
-                <option key={s.id} value={s.id}>
-                  {s.name}
+            <div className="flex flex-wrap items-center gap-2">
+              <select
+                aria-label="Select classifier model profile"
+                value={modelProfile}
+                onChange={(e) =>
+                  setModelProfile(e.target.value as ModelProfile)
+                }
+                className="rounded bg-[#0B0E14] border border-[#1F2735] px-3 py-1.5 text-xs text-[#E6EDF3]"
+              >
+                <option value="radioml">RadioML 2016.10A RF (Default)</option>
+                <option value="histgb">HistGB (51 Features)</option>
+                <option value="hybrid_histgb">
+                  Hybrid HistGB (51 Features)
                 </option>
-              ))}
-            </select>
+                <option value="legacy_synthetic">
+                  Synthetic Baseline (Legacy)
+                </option>
+              </select>
+              <select
+                aria-label="Select signal to classify"
+                value={selectedId}
+                onChange={(e) => setSelectedId(e.target.value)}
+                className="rounded bg-[#0B0E14] border border-[#1F2735] px-3 py-1.5 text-xs text-[#E6EDF3]"
+              >
+                {signals.length === 0 && <option value="">No signals</option>}
+                {signals.map((s) => (
+                  <option key={s.id} value={s.id}>
+                    {s.name}
+                  </option>
+                ))}
+              </select>
+            </div>
           }
         >
           {signals.length === 0 ? (
@@ -135,9 +175,48 @@ export default function ClassificationPage() {
                       {title}
                     </span>
                     <span className="font-mono text-base font-semibold text-[#2DD4BF]">
-                      {res.predicted} ({fmtPercent(res.confidence)})
+                      {res.is_uncertain ? (
+                        <span className="text-[#F59E0B]">
+                          Uncertain ({fmtPercent(res.confidence)} &lt;{" "}
+                          {fmtPercent(res.abstain_threshold ?? 0.65)})
+                        </span>
+                      ) : (
+                        <>
+                          {res.predicted} ({fmtPercent(res.confidence)})
+                        </>
+                      )}
                     </span>
                   </div>
+                  {res.family_predicted && (
+                    <p className="text-[11px] font-mono text-[#E6EDF3]">
+                      Family:{" "}
+                      <span className="text-[#2DD4BF]">
+                        {res.family_predicted}
+                      </span>
+                      {res.is_uncertain && res.top_two && (
+                        <span className="text-[#F59E0B]">
+                          {" "}
+                          · Top-2:{" "}
+                          {res.top_two
+                            .map(
+                              (t) => `${t.label} (${fmtPercent(t.probability)})`,
+                            )
+                            .join(", ")}
+                        </span>
+                      )}
+                    </p>
+                  )}
+                  {res.window_count && res.window_count > 1 && (
+                    <p className="text-[11px] font-mono text-[#8B949E]">
+                      Aggregated across {res.window_count} windows
+                      {res.window_votes
+                        ? ` · top votes: ${Object.entries(res.window_votes)
+                            .slice(0, 3)
+                            .map(([k, v]) => `${k} (${v})`)
+                            .join(", ")}`
+                        : ""}
+                    </p>
+                  )}
                   <div className="space-y-1.5">
                     {res.probabilities.map((p) => (
                       <div key={p.label} className="space-y-0.5">
@@ -262,6 +341,84 @@ export default function ClassificationPage() {
             </Panel>
           </>
         ) : null}
+
+        {demoInfo?.available && (
+          <Panel
+            title="Real RadioML 2016.10A Held-Out Batch Demo (50 Test Windows)"
+            subtitle="Samples 50 random held-out test windows at the selected SNR (local dataset only)"
+            action={
+              <div className="flex items-center gap-2">
+                <select
+                  aria-label="Batch demo SNR"
+                  value={batchSnr}
+                  onChange={(e) => setBatchSnr(Number(e.target.value))}
+                  className="rounded bg-[#0B0E14] border border-[#1F2735] px-2.5 py-1.5 text-xs font-mono text-[#E6EDF3]"
+                >
+                  {demoInfo.snrs.map((s) => (
+                    <option key={s} value={s}>
+                      {s} dB
+                    </option>
+                  ))}
+                </select>
+                <button
+                  type="button"
+                  disabled={batchLoading}
+                  onClick={async () => {
+                    setBatchLoading(true);
+                    try {
+                      const prof =
+                        modelProfile === "legacy_synthetic"
+                          ? "histgb"
+                          : modelProfile;
+                      const out = await runRadioMLBatchDemo(batchSnr, prof, 50);
+                      setBatchResult(out);
+                    } finally {
+                      setBatchLoading(false);
+                    }
+                  }}
+                  className="px-3 py-1.5 rounded bg-[#2DD4BF] text-[#0B0E14] text-xs font-semibold hover:bg-[#2DD4BF]/90 disabled:opacity-50"
+                >
+                  {batchLoading ? "Running..." : "Run Batch Demo"}
+                </button>
+              </div>
+            }
+          >
+            {batchResult ? (
+              <div className="space-y-3">
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs font-mono">
+                  <div className="p-2.5 rounded bg-[#0B0E14] border border-[#1F2735]">
+                    <div className="text-[#8B949E]">11-Class Accuracy (n={batchResult.count})</div>
+                    <div className="text-base font-semibold text-[#2DD4BF] mt-0.5">
+                      {fmtPercent(batchResult.accuracy)}
+                    </div>
+                  </div>
+                  <div className="p-2.5 rounded bg-[#0B0E14] border border-[#1F2735]">
+                    <div className="text-[#8B949E]">Family Accuracy</div>
+                    <div className="text-base font-semibold text-[#E6EDF3] mt-0.5">
+                      {fmtPercent(batchResult.family_accuracy)}
+                    </div>
+                  </div>
+                  <div className="p-2.5 rounded bg-[#0B0E14] border border-[#1F2735]">
+                    <div className="text-[#8B949E]">Selective Accuracy</div>
+                    <div className="text-base font-semibold text-[#2DD4BF] mt-0.5">
+                      {fmtPercent(batchResult.selective_accuracy)}
+                    </div>
+                  </div>
+                  <div className="p-2.5 rounded bg-[#0B0E14] border border-[#1F2735]">
+                    <div className="text-[#8B949E]">Coverage</div>
+                    <div className="text-base font-semibold text-[#E6EDF3] mt-0.5">
+                      {fmtPercent(batchResult.coverage)} ({batchResult.accepted_count}/{batchResult.count})
+                    </div>
+                  </div>
+                </div>
+              </div>
+            ) : (
+              <p className="text-xs text-[#8B949E]">
+                Click &quot;Run Batch Demo&quot; to classify 50 unseen RadioML 2016.10A test windows at {batchSnr} dB SNR.
+              </p>
+            )}
+          </Panel>
+        )}
       </div>
     </AppShell>
   );

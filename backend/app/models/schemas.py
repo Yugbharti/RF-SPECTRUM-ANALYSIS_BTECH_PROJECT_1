@@ -47,10 +47,11 @@ class SampleInfo(BaseModel):
 
 
 class GenerateRequest(BaseModel):
-    modulation: Literal["AM", "FM", "BPSK", "QPSK", "8PSK", "16QAM", "Noise"]
+    profile: Literal["radioml_like", "textbook"] = "radioml_like"
+    modulation: str
     snr_db: float = Field(ge=-20, le=40)
-    num_samples: int = Field(default=8192, ge=1024, le=2**20)
-    sample_rate_hz: float = Field(default=1_000_000, gt=0)
+    num_samples: int = Field(default=128, ge=128, le=2**20)
+    sample_rate_hz: float = Field(default=200_000, gt=0)
     seed: int | None = None
     extra: Literal["none", "cw_spur", "burst", "wideband_jammer"] = "none"
 
@@ -101,12 +102,20 @@ class ClassProbability(BaseModel):
 
 
 class ClassificationResult(BaseModel):
-    model: Literal["random_forest", "svm"]
+    model: str
     predicted: str
     confidence: float
     probabilities: list[ClassProbability]
     top_features: list[tuple[str, float]]
     warnings: list[str]
+    window_count: int | None = None
+    window_votes: dict[str, int] | None = None
+    dataset_provenance: str | None = None
+    family_predicted: str | None = None
+    family_probabilities: list[ClassProbability] | None = None
+    is_uncertain: bool = False
+    abstain_threshold: float | None = None
+    top_two: list[ClassProbability] | None = None
 
 
 class AnomalyContributingFeature(BaseModel):
@@ -132,6 +141,7 @@ class AnalysisReport(BaseModel):
     anomaly: AnomalyResult
     summary_text: str
     findings: list[str]
+    report_backend: str = "template"
 
 
 class HistoryItem(BaseModel):
@@ -167,6 +177,34 @@ class CompareSignalEntry(BaseModel):
 
 class CompareResponse(BaseModel):
     signals: list[CompareSignalEntry]
+
+
+class MultiSignalRequest(BaseModel):
+    signal_ids: list[str] = Field(min_length=2, max_length=6)
+    model: Literal[
+        "random_forest", "svm", "histgb", "hybrid_histgb", "cnn_1d", "hybrid_fusion"
+    ] = "hybrid_histgb"
+
+
+class MultiSignalEntry(BaseModel):
+    signal: SignalMeta
+    metrics: SignalMetrics
+    classification: ClassificationResult
+    anomaly: AnomalyResult
+    spectrum: SpectrumResponse
+
+
+class MultiSignalAggregate(BaseModel):
+    total_signals: int
+    anomaly_count: int
+    mean_snr_db: float | None
+    dominant_modulation: str
+    class_counts: dict[str, int]
+
+
+class MultiSignalResponse(BaseModel):
+    entries: list[MultiSignalEntry]
+    aggregate: MultiSignalAggregate
 
 
 class DashboardStats(BaseModel):

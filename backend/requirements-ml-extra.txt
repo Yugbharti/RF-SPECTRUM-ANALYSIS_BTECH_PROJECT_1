@@ -1,0 +1,3 @@
+# Optional deep learning dependency for raw-I/Q 1D-CNN training (Step P4).
+# The core FastAPI application runs without PyTorch using tabular feature models.
+torch>=2.2.0

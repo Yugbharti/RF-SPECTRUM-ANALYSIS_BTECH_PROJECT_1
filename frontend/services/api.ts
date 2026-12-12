@@ -1,17 +1,24 @@
 import type {
   AnalysisReport,
+  AnalyzerModelName,
   AnomalyResult,
   ClassificationResult,
   CompareResponse,
   ConstellationResponse,
   DashboardStats,
+  FilterParams,
   GenerateRequest,
   HealthResponse,
   HistoryResponse,
   ModelEvaluationResponse,
+  ModelProfile,
+  MultiSignalResponse,
+  RadioMLBatchResult,
+  RadioMLDemoInfo,
   SampleInfo,
   SignalListResponse,
   SignalMeta,
+  SignalMetrics,
   SpectrogramResponse,
   SpectrumResponse,
   WaveformResponse,
@@ -153,15 +160,25 @@ export function deleteSignal(
   );
 }
 
+function appendFilterParams(params: URLSearchParams, filter?: FilterParams): void {
+  if (!filter || !filter.filterType || filter.filterType === "none") return;
+  params.set("filter_type", filter.filterType);
+  if (filter.cutoffLowHz !== undefined) params.set("cutoff_low_hz", String(filter.cutoffLowHz));
+  if (filter.cutoffHighHz !== undefined) params.set("cutoff_high_hz", String(filter.cutoffHighHz));
+  if (filter.filterOrder !== undefined) params.set("filter_order", String(filter.filterOrder));
+}
+
 export function getWaveform(
   id: string,
   startS?: number,
   endS?: number,
   signal?: AbortSignal,
+  filter?: FilterParams,
 ): Promise<WaveformResponse> {
   const params = new URLSearchParams();
   if (startS !== undefined) params.set("start_s", String(startS));
   if (endS !== undefined) params.set("end_s", String(endS));
+  appendFilterParams(params, filter);
   const qs = params.toString() ? `?${params.toString()}` : "";
   return request<WaveformResponse>(
     `/api/signals/${encodeURIComponent(id)}/waveform${qs}`,
@@ -174,10 +191,12 @@ export function getSpectrum(
   fMin?: number,
   fMax?: number,
   signal?: AbortSignal,
+  filter?: FilterParams,
 ): Promise<SpectrumResponse> {
   const params = new URLSearchParams();
   if (fMin !== undefined) params.set("f_min", String(fMin));
   if (fMax !== undefined) params.set("f_max", String(fMax));
+  appendFilterParams(params, filter);
   const qs = params.toString() ? `?${params.toString()}` : "";
   return request<SpectrumResponse>(
     `/api/signals/${encodeURIComponent(id)}/spectrum${qs}`,
@@ -190,9 +209,29 @@ export function getSpectrogram(
   nperseg = 256,
   overlap = 0.5,
   signal?: AbortSignal,
+  filter?: FilterParams,
 ): Promise<SpectrogramResponse> {
+  const params = new URLSearchParams({
+    nperseg: String(nperseg),
+    overlap: String(overlap),
+  });
+  appendFilterParams(params, filter);
   return request<SpectrogramResponse>(
-    `/api/signals/${encodeURIComponent(id)}/spectrogram?nperseg=${nperseg}&overlap=${overlap}`,
+    `/api/signals/${encodeURIComponent(id)}/spectrogram?${params.toString()}`,
+    { signal },
+  );
+}
+
+export function getFilteredMetrics(
+  id: string,
+  filter?: FilterParams,
+  signal?: AbortSignal,
+): Promise<SignalMetrics> {
+  const params = new URLSearchParams();
+  appendFilterParams(params, filter);
+  const qs = params.toString() ? `?${params.toString()}` : "";
+  return request<SignalMetrics>(
+    `/api/signals/${encodeURIComponent(id)}/filtered-metrics${qs}`,
     { signal },
   );
 }
@@ -211,11 +250,40 @@ export function classifySignal(
   id: string,
   model: "random_forest" | "svm" = "random_forest",
   signal?: AbortSignal,
+  profile: ModelProfile = "radioml",
 ): Promise<ClassificationResult> {
   return request<ClassificationResult>(
-    `/api/signals/${encodeURIComponent(id)}/classify?model=${model}`,
+    `/api/signals/${encodeURIComponent(id)}/classify?model=${model}&profile=${profile}`,
     { method: "POST", signal },
   );
+}
+
+export function getRadioMLDemoInfo(
+  signal?: AbortSignal,
+): Promise<RadioMLDemoInfo> {
+  return request<RadioMLDemoInfo>("/api/ml/radioml-demo/info", { signal });
+}
+
+export function loadRadioMLTestWindow(
+  modulation: string,
+  snr_db: number,
+  seed?: number,
+): Promise<SignalMeta> {
+  return request<SignalMeta>("/api/ml/radioml-demo/load", {
+    method: "POST",
+    body: JSON.stringify({ modulation, snr_db, seed: seed ?? null }),
+  });
+}
+
+export function runRadioMLBatchDemo(
+  snr_db: number,
+  profile: "radioml" | "histgb" | "hybrid_histgb" = "histgb",
+  count = 50,
+): Promise<RadioMLBatchResult> {
+  return request<RadioMLBatchResult>("/api/ml/radioml-demo/batch", {
+    method: "POST",
+    body: JSON.stringify({ snr_db, profile, count }),
+  });
 }
 
 export function detectAnomalies(
@@ -230,13 +298,25 @@ export function detectAnomalies(
 
 export function analyzeSignal(
   id: string,
-  model: "random_forest" | "svm" = "random_forest",
+  model: AnalyzerModelName = "random_forest",
   signal?: AbortSignal,
 ): Promise<AnalysisReport> {
   return request<AnalysisReport>(
     `/api/signals/${encodeURIComponent(id)}/analyze?model=${model}`,
     { method: "POST", signal },
   );
+}
+
+export function multiAnalyzeSignals(
+  signalIds: string[],
+  model: AnalyzerModelName = "hybrid_histgb",
+  signal?: AbortSignal,
+): Promise<MultiSignalResponse> {
+  return request<MultiSignalResponse>("/api/multi-analyze", {
+    method: "POST",
+    body: JSON.stringify({ signal_ids: signalIds, model }),
+    signal,
+  });
 }
 
 export function getReport(
@@ -249,7 +329,7 @@ export function getReport(
   );
 }
 
-export function getReportDownloadUrl(id: string, format: "json" | "md"): string {
+export function getReportDownloadUrl(id: string, format: "json" | "md" | "pdf"): string {
   return `${API_BASE_URL}/api/signals/${encodeURIComponent(id)}/report?format=${format}`;
 }
 

@@ -1,0 +1,195 @@
+{
+  "generated_at": "2026-12-11T04:39:55.218039+00:00",
+  "ablation_29_vs_51_val": {
+    "histgb_29_val_acc": 0.4386,
+    "histgb_51_val_acc": 0.4587,
+    "extratrees_51_val_acc": 0.448
+  },
+  "hybrid_vs_pure_val": {
+    "pure_histgb_val_acc": 0.4587,
+    "hybrid_histgb_val_acc": 0.4596
+  },
+  "abstain_tau_sweep_val_hi_snr": [
+    {
+      "accuracy": 0.752,
+      "macro_f1": 0.7463,
+      "family_accuracy": 0.8942,
+      "family_macro_f1": 0.864,
+      "abstain_tau": 0.4,
+      "selective_accuracy": 0.8695,
+      "coverage": 0.7634
+    },
+    {
+      "accuracy": 0.752,
+      "macro_f1": 0.7463,
+      "family_accuracy": 0.8942,
+      "family_macro_f1": 0.864,
+      "abstain_tau": 0.5,
+      "selective_accuracy": 0.8858,
+      "coverage": 0.7335
+    },
+    {
+      "accuracy": 0.752,
+      "macro_f1": 0.7463,
+      "family_accuracy": 0.8942,
+      "family_macro_f1": 0.864,
+      "abstain_tau": 0.6,
+      "selective_accuracy": 0.9439,
+      "coverage": 0.6312
+    },
+    {
+      "accuracy": 0.752,
+      "macro_f1": 0.7463,
+      "family_accuracy": 0.8942,
+      "family_macro_f1": 0.864,
+      "abstain_tau": 0.65,
+      "selective_accuracy": 0.9645,
+      "coverage": 0.5975
+    },
+    {
+      "accuracy": 0.752,
+      "macro_f1": 0.7463,
+      "family_accuracy": 0.8942,
+      "family_macro_f1": 0.864,
+      "abstain_tau": 0.7,
+      "selective_accuracy": 0.9739,
+      "coverage": 0.577
+    },
+    {
+      "accuracy": 0.752,
+      "macro_f1": 0.7463,
+      "family_accuracy": 0.8942,
+      "family_macro_f1": 0.864,
+      "abstain_tau": 0.8,
+      "selective_accuracy": 0.9865,
+      "coverage": 0.5472
+    }
+  ],
+  "chosen_tau": 0.6,
+  "master_results": [
+    {
+      "model": "HistGB (51 feat)",
+      "evaluation_set": "Real RadioML TEST",
+      "snr_range": "All (-20..18 dB)",
+      "class_acc": 0.4601,
+      "class_macro_f1": 0.4923,
+      "family_acc": 0.6146,
+      "family_macro_f1": 0.6041,
+      "abstain_tau": 0.6,
+      "selective_acc": 0.9251,
+      "coverage": 0.3109
+    },
+    {
+      "model": "HistGB (51 feat)",
+      "evaluation_set": "Real RadioML TEST",
+      "snr_range": ">= 10 dB",
+      "class_acc": 0.7589,
+      "class_macro_f1": 0.7553,
+      "family_acc": 0.8985,
+      "family_macro_f1": 0.8699,
+      "abstain_tau": 0.6,
+      "selective_acc": 0.9501,
+      "coverage": 0.6316
+    },
+    {
+      "model": "HistGB (51 feat)",
+      "evaluation_set": "Fresh radioml_like Simulator",
+      "snr_range": "{-10, 0, 10, 18} dB",
+      "class_acc": 0.4453,
+      "class_macro_f1": 0.4521,
+      "family_acc": 0.5924,
+      "family_macro_f1": 0.572,
+      "abstain_tau": 0.6,
+      "selective_acc": 0.7933,
+      "coverage": 0.3233
+    },
+    {
+      "model": "HistGB (51 feat)",
+      "evaluation_set": "Fresh radioml_like Simulator",
+      "snr_range": ">= 10 dB",
+      "class_acc": 0.6362,
+      "class_macro_f1": 0.62,
+      "family_acc": 0.7827,
+      "family_macro_f1": 0.7586,
+      "abstain_tau": 0.6,
+      "selective_acc": 0.7996,
+      "coverage": 0.5648
+    },
+    {
+      "model": "HistGB (51 feat)",
+      "evaluation_set": "STRESS radioml_like Simulator",
+      "snr_range": ">= 10 dB",
+      "class_acc": 0.4959,
+      "class_macro_f1": 0.4814,
+      "family_acc": 0.6805,
+      "family_macro_f1": 0.6234,
+      "abstain_tau": 0.6,
+      "selective_acc": 0.6198,
+      "coverage": 0.5148
+    },
+    {
+      "model": "Hybrid HistGB (51 feat)",
+      "evaluation_set": "Real RadioML TEST",
+      "snr_range": "All (-20..18 dB)",
+      "class_acc": 0.4582,
+      "class_macro_f1": 0.4892,
+      "family_acc": 0.6143,
+      "family_macro_f1": 0.6052,
+      "abstain_tau": 0.6,
+      "selective_acc": 0.9201,
+      "coverage": 0.3143
+    },
+    {
+      "model": "Hybrid HistGB (51 feat)",
+      "evaluation_set": "Real RadioML TEST",
+      "snr_range": ">= 10 dB",
+      "class_acc": 0.7592,
+      "class_macro_f1": 0.7517,
+      "family_acc": 0.8989,
+      "family_macro_f1": 0.8698,
+      "abstain_tau": 0.6,
+      "selective_acc": 0.9416,
+      "coverage": 0.6408
+    },
+    {
+      "model": "Hybrid HistGB (51 feat)",
+      "evaluation_set": "Fresh radioml_like Simulator",
+      "snr_range": "{-10, 0, 10, 18} dB",
+      "class_acc": 0.4965,
+      "class_macro_f1": 0.5064,
+      "family_acc": 0.6274,
+      "family_macro_f1": 0.622,
+      "abstain_tau": 0.6,
+      "selective_acc": 0.8911,
+      "coverage": 0.3298
+    },
+    {
+      "model": "Hybrid HistGB (51 feat)",
+      "evaluation_set": "Fresh radioml_like Simulator",
+      "snr_range": ">= 10 dB",
+      "class_acc": 0.7309,
+      "class_macro_f1": 0.7263,
+      "family_acc": 0.8455,
+      "family_macro_f1": 0.8374,
+      "abstain_tau": 0.6,
+      "selective_acc": 0.9083,
+      "coverage": 0.5747
+    },
+    {
+      "model": "Hybrid HistGB (51 feat)",
+      "evaluation_set": "STRESS radioml_like Simulator",
+      "snr_range": ">= 10 dB",
+      "class_acc": 0.5982,
+      "class_macro_f1": 0.5982,
+      "family_acc": 0.7638,
+      "family_macro_f1": 0.7331,
+      "abstain_tau": 0.6,
+      "selective_acc": 0.757,
+      "coverage": 0.52
+    }
+  ],
+  "latency_single_window_ms": {
+    "median": 9.58,
+    "p95": 12.47
+  }
+}

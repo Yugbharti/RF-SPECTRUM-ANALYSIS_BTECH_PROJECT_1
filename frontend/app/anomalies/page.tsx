@@ -67,9 +67,18 @@ export default function AnomaliesPage() {
             Statistical Anomaly Detection
           </h1>
           <p className="text-sm text-[#8B949E] mt-1">
-            Isolation Forest trained on in-distribution synthetic signals (SNR
-            &gt;= -5 dB) with heuristic z-score attribution.
+            Isolation Forest trained on in-distribution{" "}
+            {evalData?.dataset?.name ?? "RadioML 2016.10A"} windows (SNR &gt;= 0
+            dB) with heuristic z-score attribution.
           </p>
+          {evalData?.anomaly?.held_out_novelty && (
+            <p className="text-xs font-mono text-[#2DD4BF] mt-1.5">
+              Held-out-class novelty AUROC:{" "}
+              {evalData.anomaly.held_out_novelty.auroc.toFixed(4)} (held out:{" "}
+              {evalData.anomaly.held_out_novelty.held_out_classes.join(", ")}) ·
+              Synthetic injected anomalies evaluated separately
+            </p>
+          )}
         </header>
 
         <Panel

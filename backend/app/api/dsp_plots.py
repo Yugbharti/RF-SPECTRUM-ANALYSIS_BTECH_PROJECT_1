@@ -1,3 +1,5 @@
+from typing import Literal
+
 import numpy as np
 from fastapi import APIRouter, Depends, Query
 from sqlalchemy.orm import Session
@@ -10,10 +12,13 @@ from app.dsp.fft import (
     decimate_waveform,
     downsample_spectrum,
 )
+from app.dsp.filtering import apply_optional_filter
+from app.dsp.metrics import compute_signal_metrics
 from app.dsp.preprocessing import preprocess_for_ml
 from app.dsp.spectrogram import compute_spectrogram
 from app.models.schemas import (
     ConstellationResponse,
+    SignalMetrics,
     SpectrogramResponse,
     SpectrumResponse,
     WaveformResponse,
@@ -30,11 +35,25 @@ def get_waveform(
     signal_id: str,
     start_s: float | None = Query(default=None, ge=0),
     end_s: float | None = Query(default=None, ge=0),
+    filter_type: Literal["none", "lowpass", "highpass", "bandpass", "notch"] = Query(
+        default="none"
+    ),
+    cutoff_low_hz: float | None = Query(default=None, ge=0),
+    cutoff_high_hz: float | None = Query(default=None, ge=0),
+    filter_order: int = Query(default=4, ge=1, le=8),
     db: Session = Depends(get_db),
     user_id: str | None = Depends(get_current_user_id),
 ) -> WaveformResponse:
     rec = signal_store.get_signal_record(db, signal_id, user_id=user_id)
     iq = signal_store.load_signal_iq(rec)
+    iq = apply_optional_filter(
+        iq,
+        fs=float(rec.sample_rate_hz),
+        filter_type=filter_type,
+        cutoff_low_hz=cutoff_low_hz,
+        cutoff_high_hz=cutoff_high_hz,
+        order=filter_order,
+    )
     t, i_vals, q_vals, mag = decimate_waveform(
         iq=iq,
         fs=rec.sample_rate_hz,
@@ -54,12 +73,26 @@ def get_spectrum(
     signal_id: str,
     f_min: float | None = Query(default=None),
     f_max: float | None = Query(default=None),
+    filter_type: Literal["none", "lowpass", "highpass", "bandpass", "notch"] = Query(
+        default="none"
+    ),
+    cutoff_low_hz: float | None = Query(default=None, ge=0),
+    cutoff_high_hz: float | None = Query(default=None, ge=0),
+    filter_order: int = Query(default=4, ge=1, le=8),
     db: Session = Depends(get_db),
     user_id: str | None = Depends(get_current_user_id),
 ) -> SpectrumResponse:
     rec = signal_store.get_signal_record(db, signal_id, user_id=user_id)
     iq = signal_store.load_signal_iq(rec)
     fs = rec.sample_rate_hz
+    iq = apply_optional_filter(
+        iq,
+        fs=float(fs),
+        filter_type=filter_type,
+        cutoff_low_hz=cutoff_low_hz,
+        cutoff_high_hz=cutoff_high_hz,
+        order=filter_order,
+    )
 
     freqs_fft, mag_db = compute_fft_spectrum(iq, fs=fs)
     freqs_psd, _, psd_db = compute_welch_psd(iq, fs=fs)
@@ -92,11 +125,25 @@ def get_spectrogram(
     signal_id: str,
     nperseg: int = Query(default=256, ge=64, le=2048),
     overlap: float = Query(default=0.5, ge=0.0, le=0.9),
+    filter_type: Literal["none", "lowpass", "highpass", "bandpass", "notch"] = Query(
+        default="none"
+    ),
+    cutoff_low_hz: float | None = Query(default=None, ge=0),
+    cutoff_high_hz: float | None = Query(default=None, ge=0),
+    filter_order: int = Query(default=4, ge=1, le=8),
     db: Session = Depends(get_db),
     user_id: str | None = Depends(get_current_user_id),
 ) -> SpectrogramResponse:
     rec = signal_store.get_signal_record(db, signal_id, user_id=user_id)
     iq = signal_store.load_signal_iq(rec)
+    iq = apply_optional_filter(
+        iq,
+        fs=float(rec.sample_rate_hz),
+        filter_type=filter_type,
+        cutoff_low_hz=cutoff_low_hz,
+        cutoff_high_hz=cutoff_high_hz,
+        order=filter_order,
+    )
     times, freqs, power_db = compute_spectrogram(
         iq=iq,
         fs=rec.sample_rate_hz,
@@ -129,3 +176,33 @@ def get_constellation(
         i=[round(float(v), 5) for v in norm_iq.real],
         q=[round(float(v), 5) for v in norm_iq.imag],
     )
+
+
+@router.get(
+    "/{signal_id}/filtered-metrics",
+    response_model=SignalMetrics,
+    summary="Compute DSP metrics after optional baseband filtering",
+)
+def get_filtered_metrics(
+    signal_id: str,
+    filter_type: Literal["none", "lowpass", "highpass", "bandpass", "notch"] = Query(
+        default="none"
+    ),
+    cutoff_low_hz: float | None = Query(default=None, ge=0),
+    cutoff_high_hz: float | None = Query(default=None, ge=0),
+    filter_order: int = Query(default=4, ge=1, le=8),
+    db: Session = Depends(get_db),
+    user_id: str | None = Depends(get_current_user_id),
+) -> SignalMetrics:
+    rec = signal_store.get_signal_record(db, signal_id, user_id=user_id)
+    iq = signal_store.load_signal_iq(rec)
+    fs = float(rec.sample_rate_hz)
+    filtered = apply_optional_filter(
+        iq,
+        fs=fs,
+        filter_type=filter_type,
+        cutoff_low_hz=cutoff_low_hz,
+        cutoff_high_hz=cutoff_high_hz,
+        order=filter_order,
+    )
+    return compute_signal_metrics(filtered, fs=fs)

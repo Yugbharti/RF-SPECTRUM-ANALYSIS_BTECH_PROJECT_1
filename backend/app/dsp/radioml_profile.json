@@ -1,0 +1,27 @@
+{
+  "calibrated_at": "2026-12-11T04:05:19.432009+00:00",
+  "splits_used": [
+    "train",
+    "val"
+  ],
+  "test_split_used": false,
+  "objective": "mean_ks_across_29_features_and_11_classes",
+  "validation_mean_ks": 0.31224,
+  "elapsed_seconds": 229.3,
+  "params": {
+    "sample_rate_hz": 200000.0,
+    "sps": 8,
+    "excess_bw": 0.35,
+    "gfsk_sensitivity": 0.1,
+    "cpfsk_k": 0.5,
+    "wbfm_max_dev_hz": 75000.0,
+    "wbfm_dev_scale": 0.035,
+    "amssb_scale": 0.03,
+    "cfo_max_hz": 250.0,
+    "snr_offset_db": 0.0,
+    "am_mod_index": 0.25,
+    "speech_pause_prob": 0.5,
+    "rician_k": 4.0,
+    "fading_enabled": true
+  }
+}

@@ -13,6 +13,12 @@ export interface HealthResponse {
 
 export type SignalSource = "upload" | "sample" | "generated";
 export type FileFormat = "npy" | "npz" | "csv" | "complex64";
+export type GeneratorProfile = "radioml_like" | "textbook";
+export type ModelProfile =
+  | "radioml"
+  | "histgb"
+  | "hybrid_histgb"
+  | "legacy_synthetic";
 export type ModulationType =
   | "AM"
   | "FM"
@@ -20,7 +26,15 @@ export type ModulationType =
   | "QPSK"
   | "8PSK"
   | "16QAM"
-  | "Noise";
+  | "Noise"
+  | "AM-DSB"
+  | "AM-SSB"
+  | "CPFSK"
+  | "GFSK"
+  | "PAM4"
+  | "QAM16"
+  | "QAM64"
+  | "WBFM";
 export type AnomalyExtra = "none" | "cw_spur" | "burst" | "wideband_jammer";
 
 export interface SignalMeta {
@@ -55,7 +69,8 @@ export interface SampleInfo {
 }
 
 export interface GenerateRequest {
-  modulation: ModulationType;
+  profile?: GeneratorProfile;
+  modulation: string;
   snr_db: number;
   num_samples?: number;
   sample_rate_hz?: number;
@@ -109,12 +124,45 @@ export interface ClassProbability {
 }
 
 export interface ClassificationResult {
-  model: "random_forest" | "svm";
+  model: string;
   predicted: string;
   confidence: number;
   probabilities: ClassProbability[];
   top_features: [string, number][];
   warnings: string[];
+  window_count?: number | null;
+  window_votes?: Record<string, number> | null;
+  dataset_provenance?: string | null;
+  family_predicted?: string | null;
+  family_probabilities?: ClassProbability[] | null;
+  is_uncertain?: boolean;
+  abstain_threshold?: number | null;
+  top_two?: ClassProbability[] | null;
+}
+
+export interface RadioMLDemoInfo {
+  available: boolean;
+  classes: string[];
+  snrs: number[];
+}
+
+export interface RadioMLBatchResult {
+  snr_db: number;
+  count: number;
+  profile: string;
+  accuracy: number;
+  family_accuracy: number;
+  accepted_count: number;
+  coverage: number;
+  selective_accuracy: number;
+  items: {
+    true_label: string;
+    predicted: string;
+    family_predicted: string | null;
+    confidence: number;
+    is_uncertain: boolean;
+    correct: boolean;
+  }[];
 }
 
 export interface AnomalyContributingFeature {
@@ -140,7 +188,25 @@ export interface AnalysisReport {
   anomaly: AnomalyResult;
   summary_text: string;
   findings: string[];
+  report_backend?: string;
 }
+
+export type FilterType = "none" | "lowpass" | "highpass" | "bandpass" | "notch";
+
+export interface FilterParams {
+  filterType?: FilterType;
+  cutoffLowHz?: number;
+  cutoffHighHz?: number;
+  filterOrder?: number;
+}
+
+export type AnalyzerModelName =
+  | "random_forest"
+  | "svm"
+  | "histgb"
+  | "hybrid_histgb"
+  | "cnn_1d"
+  | "hybrid_fusion";
 
 export interface HistoryItem {
   analysis_id: string;
@@ -175,6 +241,27 @@ export interface CompareSignalEntry {
 
 export interface CompareResponse {
   signals: CompareSignalEntry[];
+}
+
+export interface MultiSignalEntry {
+  signal: SignalMeta;
+  metrics: SignalMetrics;
+  classification: ClassificationResult;
+  anomaly: AnomalyResult;
+  spectrum: SpectrumResponse;
+}
+
+export interface MultiSignalAggregate {
+  total_signals: number;
+  anomaly_count: number;
+  mean_snr_db: number | null;
+  dominant_modulation: string;
+  class_counts: Record<string, number>;
+}
+
+export interface MultiSignalResponse {
+  entries: MultiSignalEntry[];
+  aggregate: MultiSignalAggregate;
 }
 
 export interface DashboardStats {
@@ -217,10 +304,26 @@ export interface AnomalyEvalMetrics {
   false_positive_rate: number;
   samples_per_anomaly_type: number;
   detection_rates: Record<string, number>;
+  held_out_novelty?: {
+    held_out_classes: string[];
+    known_test_count: number;
+    novel_test_count: number;
+    auroc: number;
+    detection_rate_at_threshold: number;
+  };
 }
 
 export interface ModelEvaluationResponse {
   generated_at: string;
+  dataset?: {
+    name: string;
+    version: string;
+    license: string;
+    archive_sha256?: string;
+    window_length?: number;
+    citation?: string;
+    leakage_note?: string;
+  };
   classes: string[];
   dataset_size: number;
   split_sizes: {

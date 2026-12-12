@@ -23,11 +23,14 @@ from app.models.schemas import (
     DashboardStats,
     HistoryItem,
     HistoryResponse,
+    MultiSignalAggregate,
+    MultiSignalEntry,
+    MultiSignalResponse,
     SignalMetrics,
     SpectrumResponse,
 )
 from app.services import signal_store
-from app.services.report_service import generate_report_text
+from app.services.report_service import generate_report_with_backend
 
 
 def _ensure_model_run(db: Session, model_key: str) -> str | None:
@@ -96,7 +99,9 @@ def _analysis_to_history_item(rec: AnalysisRecord, sig_name: str) -> HistoryItem
 def run_full_analysis(
     db: Session,
     signal_id: str,
-    model_name: Literal["random_forest", "svm"] = "random_forest",
+    model_name: Literal[
+        "random_forest", "svm", "histgb", "hybrid_histgb", "cnn_1d", "hybrid_fusion"
+    ] = "random_forest",
     user_id: str | None = None,
 ) -> AnalysisReport:
     sig_rec = signal_store.get_signal_record(db, signal_id, user_id=user_id)
@@ -106,7 +111,7 @@ def run_full_analysis(
     metrics = compute_signal_metrics(iq, fs=fs)
     classification = predict_modulation(iq, fs=fs, model_name=model_name)
     anomaly = detect_anomalies(iq, fs=fs)
-    summary_text, findings = generate_report_text(
+    summary_text, findings, used_backend = generate_report_with_backend(
         metrics=metrics,
         classification=classification,
         anomaly=anomaly,
@@ -142,7 +147,9 @@ def run_full_analysis(
         db.add(row)
         db.commit()
         db.refresh(row)
-        return _analysis_to_report(row)
+        report = _analysis_to_report(row)
+        report.report_backend = used_backend
+        return report
     except Exception:
         db.rollback()
         raise
@@ -296,4 +303,68 @@ def get_dashboard_stats(db: Session, user_id: str | None = None) -> DashboardSta
         anomaly_count=anomaly_count,
         class_distribution=class_distribution,
         recent_activity=recent_activity,
+    )
+
+
+def run_multi_signal_analysis(
+    db: Session,
+    signal_ids: list[str],
+    model_name: Literal[
+        "random_forest", "svm", "histgb", "hybrid_histgb", "cnn_1d", "hybrid_fusion"
+    ] = "hybrid_histgb",
+    user_id: str | None = None,
+) -> MultiSignalResponse:
+    entries: list[MultiSignalEntry] = []
+    class_counts: dict[str, int] = {}
+    snrs: list[float] = []
+    anomaly_count = 0
+
+    for sid in signal_ids:
+        rec = signal_store.get_signal_record(db, sid, user_id=user_id)
+        iq = signal_store.load_signal_iq(rec)
+        fs = float(rec.sample_rate_hz)
+
+        metrics = compute_signal_metrics(iq, fs=fs)
+        classification = predict_modulation(iq, fs=fs, model_name=model_name)
+        anomaly = detect_anomalies(iq, fs=fs)
+
+        freqs_fft, mag_db = compute_fft_spectrum(iq, fs=fs)
+        freqs_psd, _, psd_db = compute_welch_psd(iq, fs=fs)
+        mag_on_psd = np.interp(freqs_psd, freqs_fft, mag_db)
+        absolute = rec.center_freq_hz is not None
+        shift = float(rec.center_freq_hz) if rec.center_freq_hz is not None else 0.0
+        f_list, m_list, p_list = downsample_spectrum(freqs_psd + shift, mag_on_psd, psd_db, 1024)
+
+        class_counts[classification.predicted] = class_counts.get(classification.predicted, 0) + 1
+        if metrics.snr_db is not None:
+            snrs.append(float(metrics.snr_db))
+        if anomaly.is_anomaly:
+            anomaly_count += 1
+
+        entries.append(
+            MultiSignalEntry(
+                signal=signal_store.record_to_meta(rec),
+                metrics=metrics,
+                classification=classification,
+                anomaly=anomaly,
+                spectrum=SpectrumResponse(
+                    freq_hz=f_list,
+                    magnitude_db=m_list,
+                    psd_db=p_list,
+                    absolute=absolute,
+                ),
+            )
+        )
+
+    dominant = max(class_counts.items(), key=lambda kv: kv[1])[0] if class_counts else "Unknown"
+    mean_snr = round(float(np.mean(snrs)), 2) if snrs else None
+    return MultiSignalResponse(
+        entries=entries,
+        aggregate=MultiSignalAggregate(
+            total_signals=len(entries),
+            anomaly_count=anomaly_count,
+            mean_snr_db=mean_snr,
+            dominant_modulation=dominant,
+            class_counts=class_counts,
+        ),
     )

@@ -181,14 +181,46 @@ def create_generated_signal(
     user_id: str | None = None,
 ) -> SignalMeta:
     settings.ensure_data_dirs()
-    iq, params = generate(
-        modulation=req.modulation,
-        snr_db=req.snr_db,
-        num_samples=req.num_samples,
-        sample_rate_hz=req.sample_rate_hz,
-        seed=req.seed,
-        extra=req.extra,
-    )
+    if req.profile == "radioml_like":
+        from app.dsp.generators import _inject_anomaly
+        from app.dsp.generators_radioml import generate_radioml_like, get_radioml_classes
+
+        valid = get_radioml_classes()
+        if req.modulation not in valid:
+            raise InvalidSignalError(
+                f"Unsupported modulation '{req.modulation}' for radioml_like. Valid: {valid}"
+            )
+        iq, params = generate_radioml_like(
+            modulation=req.modulation,
+            snr_db=req.snr_db,
+            seed=req.seed,
+            num_samples=req.num_samples,
+            sample_rate_hz=req.sample_rate_hz,
+        )
+        if req.extra != "none":
+            rng_inj = np.random.default_rng(req.seed)
+            iq, inj_meta = _inject_anomaly(
+                iq, req.extra, float(req.sample_rate_hz), rng_inj
+            )
+            params["extra"] = req.extra
+            params["anomaly_injection"] = inj_meta
+    else:
+        from app.core.constants import MODULATION_CLASSES
+
+        if req.modulation not in MODULATION_CLASSES:
+            raise InvalidSignalError(
+                f"Unsupported modulation '{req.modulation}' for textbook profile. "
+                f"Valid: {MODULATION_CLASSES}"
+            )
+        iq, params = generate(
+            modulation=req.modulation,
+            snr_db=req.snr_db,
+            num_samples=req.num_samples,
+            sample_rate_hz=req.sample_rate_hz,
+            seed=req.seed,
+            extra=req.extra,
+        )
+        params["profile"] = "textbook"
 
     tmp_path = settings.uploads_dir / f".tmp_{uuid.uuid4()}.npy"
     try:

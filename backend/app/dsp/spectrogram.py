@@ -20,7 +20,7 @@ def compute_spectrogram(
     Returns (time_s, freq_hz, power_db[time_idx][freq_idx]).
     """
     x = remove_dc(iq).astype(np.complex128)
-    seg = max(64, min(int(nperseg), 2048, len(x)))
+    seg = max(32, min(int(nperseg), 2048, len(x) // 2 if len(x) < 256 else len(x)))
     noverlap = int(round(seg * min(max(overlap, 0.0), 0.9)))
     if noverlap >= seg:
         noverlap = seg - 1

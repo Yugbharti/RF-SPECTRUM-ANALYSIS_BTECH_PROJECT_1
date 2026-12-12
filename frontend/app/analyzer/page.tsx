@@ -9,13 +9,21 @@ import { fmtHz } from "@/lib/formatters";
 import {
   ApiError,
   generateSignal,
+  getRadioMLDemoInfo,
   listSamples,
+  loadRadioMLTestWindow,
   loadSample,
   uploadSignal,
 } from "@/services/api";
-import type { AnomalyExtra, ModulationType, SampleInfo } from "@/types/api";
+import type {
+  AnomalyExtra,
+  GeneratorProfile,
+  ModulationType,
+  RadioMLDemoInfo,
+  SampleInfo,
+} from "@/types/api";
 
-const MODULATIONS: ModulationType[] = [
+const TEXTBOOK_MODULATIONS: ModulationType[] = [
   "AM",
   "FM",
   "BPSK",
@@ -23,6 +31,20 @@ const MODULATIONS: ModulationType[] = [
   "8PSK",
   "16QAM",
   "Noise",
+];
+
+const RADIOML_MODULATIONS: ModulationType[] = [
+  "8PSK",
+  "AM-DSB",
+  "AM-SSB",
+  "BPSK",
+  "CPFSK",
+  "GFSK",
+  "PAM4",
+  "QAM16",
+  "QAM64",
+  "QPSK",
+  "WBFM",
 ];
 
 const ANOMALY_OPTIONS: { value: AnomalyExtra; label: string }[] = [
@@ -53,14 +75,35 @@ export default function AnalyzerInputPage() {
   );
 
   // Generator state
+  const [profile, setProfile] = useState<GeneratorProfile>("radioml_like");
   const [modulation, setModulation] = useState<ModulationType>("QPSK");
   const [snrDb, setSnrDb] = useState("12");
-  const [numSamples, setNumSamples] = useState("16384");
-  const [genFs, setGenFs] = useState("1000000");
+  const [numSamples, setNumSamples] = useState("4096");
+  const [genFs, setGenFs] = useState("200000");
   const [seed, setSeed] = useState("42");
   const [extra, setExtra] = useState<AnomalyExtra>("none");
   const [generating, setGenerating] = useState(false);
   const [genError, setGenError] = useState<string | null>(null);
+  const [rmlInfo, setRmlInfo] = useState<RadioMLDemoInfo | null>(null);
+  const [rmlMod, setRmlMod] = useState("QPSK");
+  const [rmlSnr, setRmlSnr] = useState(18);
+  const [rmlLoading, setRmlLoading] = useState(false);
+
+  const availableMods =
+    profile === "radioml_like" ? RADIOML_MODULATIONS : TEXTBOOK_MODULATIONS;
+
+  function handleProfileChange(next: GeneratorProfile) {
+    setProfile(next);
+    if (next === "radioml_like") {
+      if (!RADIOML_MODULATIONS.includes(modulation)) setModulation("QPSK");
+      setGenFs("200000");
+      setNumSamples("4096");
+    } else {
+      if (!TEXTBOOK_MODULATIONS.includes(modulation)) setModulation("QPSK");
+      setGenFs("1000000");
+      setNumSamples("16384");
+    }
+  }
 
   useEffect(() => {
     const controller = new AbortController();
@@ -76,6 +119,9 @@ export default function AnalyzerInputPage() {
         );
       })
       .finally(() => setSamplesLoading(false));
+    getRadioMLDemoInfo(controller.signal)
+      .then(setRmlInfo)
+      .catch(() => {});
     return () => controller.abort();
   }, []);
 
@@ -123,6 +169,7 @@ export default function AnalyzerInputPage() {
     setGenError(null);
     try {
       const meta = await generateSignal({
+        profile,
         modulation,
         snr_db: Number(snrDb),
         num_samples: Number(numSamples),
@@ -186,6 +233,40 @@ export default function AnalyzerInputPage() {
               onSubmit={handleGenerate}
               className="grid grid-cols-1 md:grid-cols-3 gap-4"
             >
+              <label className="block space-y-1.5 text-xs md:col-span-3">
+                <span className="text-[#8B949E]">Simulator Profile</span>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
+                  {(
+                    [
+                      {
+                        id: "radioml_like",
+                        title: "RadioML-like (Default)",
+                        desc: "11 RadioML classes, GNU Radio channel impairments (CFO, SRO, Rician fading), 200 kHz.",
+                      },
+                      {
+                        id: "textbook",
+                        title: "Textbook (Legacy)",
+                        desc: "7 clean AWGN classes (incl. Noise) matched to legacy synthetic baseline.",
+                      },
+                    ] as const
+                  ).map((p) => (
+                    <button
+                      key={p.id}
+                      type="button"
+                      onClick={() => handleProfileChange(p.id)}
+                      className={`text-left p-2.5 rounded border text-xs transition ${
+                        profile === p.id
+                          ? "border-[#2DD4BF]/60 bg-[#2DD4BF]/10 text-[#E6EDF3]"
+                          : "border-[#1F2735] bg-[#0B0E14] text-[#8B949E] hover:text-[#E6EDF3]"
+                      }`}
+                    >
+                      <div className="font-medium text-[#E6EDF3]">{p.title}</div>
+                      <div className="text-[11px] text-[#8B949E] mt-0.5">{p.desc}</div>
+                    </button>
+                  ))}
+                </div>
+              </label>
+
               <label className="block space-y-1.5 text-xs">
                 <span className="text-[#8B949E]">Modulation Class</span>
                 <select
@@ -195,7 +276,7 @@ export default function AnalyzerInputPage() {
                   }
                   className="w-full rounded bg-[#0B0E14] border border-[#1F2735] px-3 py-2 text-sm text-[#E6EDF3] focus:outline-none focus:ring-2 focus:ring-[#2DD4BF]"
                 >
-                  {MODULATIONS.map((m) => (
+                  {availableMods.map((m) => (
                     <option key={m} value={m}>
                       {m}
                     </option>
@@ -337,6 +418,60 @@ export default function AnalyzerInputPage() {
                 ))}
               </div>
             )}
+          </Panel>
+        )}
+
+        {rmlInfo?.available && tab === "samples" && (
+          <Panel
+            title="Load Real RadioML 2016.10A Held-Out Test Window"
+            subtitle="Reads directly from local held-out test split (ground truth shown separately in Analyzer)"
+          >
+            <div className="flex flex-wrap items-end gap-3">
+              <label className="block space-y-1 text-xs">
+                <span className="text-[#8B949E]">Class</span>
+                <select
+                  value={rmlMod}
+                  onChange={(e) => setRmlMod(e.target.value)}
+                  className="rounded bg-[#0B0E14] border border-[#1F2735] px-3 py-2 text-xs text-[#E6EDF3]"
+                >
+                  {rmlInfo.classes.map((c) => (
+                    <option key={c} value={c}>
+                      {c}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label className="block space-y-1 text-xs">
+                <span className="text-[#8B949E]">SNR (dB)</span>
+                <select
+                  value={rmlSnr}
+                  onChange={(e) => setRmlSnr(Number(e.target.value))}
+                  className="rounded bg-[#0B0E14] border border-[#1F2735] px-3 py-2 text-xs font-mono text-[#E6EDF3]"
+                >
+                  {rmlInfo.snrs.map((s) => (
+                    <option key={s} value={s}>
+                      {s} dB
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <button
+                type="button"
+                disabled={rmlLoading}
+                onClick={async () => {
+                  setRmlLoading(true);
+                  try {
+                    const meta = await loadRadioMLTestWindow(rmlMod, rmlSnr);
+                    router.push(`/analyzer/${meta.id}`);
+                  } finally {
+                    setRmlLoading(false);
+                  }
+                }}
+                className="px-4 py-2 rounded bg-[#2DD4BF] text-[#0B0E14] text-xs font-semibold hover:bg-[#2DD4BF]/90 disabled:opacity-50"
+              >
+                {rmlLoading ? "Loading..." : "Load Real Test Window"}
+              </button>
+            </div>
           </Panel>
         )}
 

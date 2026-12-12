@@ -15,6 +15,7 @@ import {
   analyzeSignal,
   ApiError,
   getConstellation,
+  getFilteredMetrics,
   getReport,
   getSignal,
   getSpectrogram,
@@ -23,8 +24,12 @@ import {
 } from "@/services/api";
 import type {
   AnalysisReport,
+  AnalyzerModelName,
   ConstellationResponse,
+  FilterParams,
+  FilterType,
   SignalMeta,
+  SignalMetrics,
   SpectrogramResponse,
   SpectrumResponse,
   WaveformResponse,
@@ -58,12 +63,17 @@ function AnalyzerDetailContent() {
   const [constLoading, setConstLoading] = useState(true);
   const [constError, setConstError] = useState<string | null>(null);
 
-  const [modelChoice, setModelChoice] = useState<"random_forest" | "svm">(
-    "random_forest",
-  );
+  const [modelChoice, setModelChoice] = useState<AnalyzerModelName>("hybrid_histgb");
   const [report, setReport] = useState<AnalysisReport | null>(null);
   const [analyzing, setAnalyzing] = useState(false);
   const [analyzeError, setAnalyzeError] = useState<string | null>(null);
+
+  const [filterType, setFilterType] = useState<FilterType>("none");
+  const [cutoffLowHz, setCutoffLowHz] = useState<number>(50000);
+  const [cutoffHighHz, setCutoffHighHz] = useState<number>(250000);
+  const [filterOrder, setFilterOrder] = useState<number>(4);
+  const [appliedFilter, setAppliedFilter] = useState<FilterParams>({});
+  const [filteredMetrics, setFilteredMetrics] = useState<SignalMetrics | null>(null);
 
   // Debounce nperseg slider (250ms)
   useEffect(() => {
@@ -101,7 +111,7 @@ function AnalyzerDetailContent() {
         setSpecLoading(true);
         setSpecError(null);
       }
-      getSpectrum(signalId, undefined, undefined, sig)
+      getSpectrum(signalId, undefined, undefined, sig, appliedFilter)
         .then((res) => {
           setSpectrum(res);
           setSpecError(null);
@@ -112,7 +122,7 @@ function AnalyzerDetailContent() {
         })
         .finally(() => setSpecLoading(false));
     },
-    [signalId],
+    [signalId, appliedFilter],
   );
 
   const loadWaveform = useCallback(
@@ -121,7 +131,7 @@ function AnalyzerDetailContent() {
         setWfLoading(true);
         setWfError(null);
       }
-      getWaveform(signalId, undefined, undefined, sig)
+      getWaveform(signalId, undefined, undefined, sig, appliedFilter)
         .then((res) => {
           setWaveform(res);
           setWfError(null);
@@ -132,7 +142,7 @@ function AnalyzerDetailContent() {
         })
         .finally(() => setWfLoading(false));
     },
-    [signalId],
+    [signalId, appliedFilter],
   );
 
   const loadConstellation = useCallback(
@@ -169,7 +179,7 @@ function AnalyzerDetailContent() {
 
   useEffect(() => {
     const c = new AbortController();
-    getSpectrogram(signalId, debouncedNperseg, 0.5, c.signal)
+    getSpectrogram(signalId, debouncedNperseg, 0.5, c.signal, appliedFilter)
       .then((res) => {
         setSpectrogram(res);
         setSgError(null);
@@ -180,7 +190,38 @@ function AnalyzerDetailContent() {
       })
       .finally(() => setSgLoading(false));
     return () => c.abort();
-  }, [signalId, debouncedNperseg]);
+  }, [signalId, debouncedNperseg, appliedFilter]);
+
+  useEffect(() => {
+    if (!appliedFilter.filterType || appliedFilter.filterType === "none") {
+      return;
+    }
+    const c = new AbortController();
+    getFilteredMetrics(signalId, appliedFilter, c.signal)
+      .then((res) => setFilteredMetrics(res))
+      .catch(() => {});
+    return () => c.abort();
+  }, [signalId, appliedFilter]);
+
+  function handleApplyFilter() {
+    if (filterType === "none") {
+      setAppliedFilter({});
+      setFilteredMetrics(null);
+      return;
+    }
+    setAppliedFilter({
+      filterType,
+      cutoffLowHz,
+      cutoffHighHz,
+      filterOrder,
+    });
+  }
+
+  function handleResetFilter() {
+    setFilterType("none");
+    setAppliedFilter({});
+    setFilteredMetrics(null);
+  }
 
   async function handleAnalyze() {
     setAnalyzing(true);
@@ -235,10 +276,14 @@ function AnalyzerDetailContent() {
                 aria-label="Classifier model"
                 value={modelChoice}
                 onChange={(e) =>
-                  setModelChoice(e.target.value as "random_forest" | "svm")
+                  setModelChoice(e.target.value as AnalyzerModelName)
                 }
                 className="rounded bg-[#121722] border border-[#1F2735] px-2.5 py-2 text-xs text-[#E6EDF3] focus:outline-none focus:ring-2 focus:ring-[#2DD4BF]"
               >
+                <option value="hybrid_histgb">Hybrid HistGB (51-feat)</option>
+                <option value="histgb">HistGB (51-feat)</option>
+                <option value="hybrid_fusion">Hybrid Fusion (HistGB + 1D-CNN)</option>
+                <option value="cnn_1d">1D-CNN (Raw IQ)</option>
                 <option value="random_forest">Random Forest</option>
                 <option value="svm">SVM (RBF)</option>
               </select>
@@ -263,6 +308,97 @@ function AnalyzerDetailContent() {
         )}
 
         {analyzeError && <ErrorState message={analyzeError} />}
+
+        <Panel title="Advanced DSP Filter (Zero-Phase Butterworth / Notch)">
+          <div className="flex flex-wrap items-end gap-3 text-xs">
+            <div>
+              <label className="block text-[#8B949E] mb-1">Filter Type</label>
+              <select
+                aria-label="Filter type"
+                value={filterType}
+                onChange={(e) => setFilterType(e.target.value as FilterType)}
+                className="rounded bg-[#0B0E14] border border-[#1F2735] px-2.5 py-1.5 text-[#E6EDF3]"
+              >
+                <option value="none">None (Bypass)</option>
+                <option value="lowpass">Lowpass</option>
+                <option value="highpass">Highpass</option>
+                <option value="bandpass">Bandpass</option>
+                <option value="notch">Notch (CW Spur)</option>
+              </select>
+            </div>
+
+            {(filterType === "highpass" || filterType === "bandpass" || filterType === "notch") && (
+              <div>
+                <label className="block text-[#8B949E] mb-1">
+                  {filterType === "notch" ? "Notch Freq (Hz)" : "Low Cutoff (Hz)"}
+                </label>
+                <input
+                  type="number"
+                  min={100}
+                  step={1000}
+                  value={cutoffLowHz}
+                  onChange={(e) => setCutoffLowHz(Number(e.target.value))}
+                  className="w-32 rounded bg-[#0B0E14] border border-[#1F2735] px-2.5 py-1.5 font-mono text-[#E6EDF3]"
+                />
+              </div>
+            )}
+
+            {(filterType === "lowpass" || filterType === "bandpass") && (
+              <div>
+                <label className="block text-[#8B949E] mb-1">High Cutoff (Hz)</label>
+                <input
+                  type="number"
+                  min={100}
+                  step={1000}
+                  value={cutoffHighHz}
+                  onChange={(e) => setCutoffHighHz(Number(e.target.value))}
+                  className="w-32 rounded bg-[#0B0E14] border border-[#1F2735] px-2.5 py-1.5 font-mono text-[#E6EDF3]"
+                />
+              </div>
+            )}
+
+            {filterType !== "none" && (
+              <div>
+                <label className="block text-[#8B949E] mb-1">Order</label>
+                <input
+                  type="number"
+                  min={1}
+                  max={8}
+                  value={filterOrder}
+                  onChange={(e) => setFilterOrder(Number(e.target.value))}
+                  className="w-20 rounded bg-[#0B0E14] border border-[#1F2735] px-2.5 py-1.5 font-mono text-[#E6EDF3]"
+                />
+              </div>
+            )}
+
+            <button
+              type="button"
+              onClick={handleApplyFilter}
+              className="px-3 py-1.5 rounded bg-[#38BDF8] text-[#0B0E14] font-semibold hover:opacity-90"
+            >
+              Apply Filter
+            </button>
+            {appliedFilter.filterType && appliedFilter.filterType !== "none" && (
+              <button
+                type="button"
+                onClick={handleResetFilter}
+                className="px-3 py-1.5 rounded border border-[#1F2735] text-[#E6EDF3] hover:border-[#FB7185]"
+              >
+                Reset
+              </button>
+            )}
+          </div>
+          {filteredMetrics && (
+            <div className="mt-3 pt-3 border-t border-[#1F2735] flex flex-wrap gap-4 text-xs font-mono text-[#2DD4BF]">
+              <span>
+                Filtered SNR:{" "}
+                {filteredMetrics.snr_db !== null ? fmtDb(filteredMetrics.snr_db) : "N/A"}
+              </span>
+              <span>Filtered 99% BW: {fmtHz(filteredMetrics.bandwidth_99_hz)}</span>
+              <span>Filtered PAPR: {fmtDb(filteredMetrics.papr_db)}</span>
+            </div>
+          )}
+        </Panel>
 
         {report && (
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">

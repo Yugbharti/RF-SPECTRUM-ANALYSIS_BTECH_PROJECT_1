@@ -1,3 +1,10 @@
+import json
+import urllib.error
+import urllib.request
+
+from fpdf import FPDF
+
+from app.core.config import settings
 from app.core.constants import ANOMALY_DISCLAIMER
 from app.models.schemas import (
     AnalysisReport,
@@ -8,14 +15,27 @@ from app.models.schemas import (
 
 CLASS_DESCRIPTIONS: dict[str, str] = {
     "AM": "AM-like: amplitude-modulated envelope variations around a carrier",
+    "AM-DSB": "AM-DSB-like: double-sideband amplitude modulation around a carrier",
+    "AM-SSB": "AM-SSB-like: single-sideband amplitude modulation",
     "FM": "FM-like: frequency-modulated constant-envelope phase variations",
+    "WBFM": "WBFM-like: wideband frequency modulation with constant envelope",
     "BPSK": "BPSK-like: binary phase-shift keying (2-state phase transitions)",
     "QPSK": "QPSK-like: quadrature phase-shift keying (4-state phase constellation)",
     "8PSK": "8PSK-like: 8-ary phase-shift keying",
     "16QAM": (
         "16QAM-like: 16-state quadrature amplitude modulation (multi-level amplitude and phase)"
     ),
+    "QAM16": (
+        "QAM16-like: 16-state quadrature amplitude modulation (multi-level amplitude and phase)"
+    ),
+    "QAM64": (
+        "QAM64-like: 64-state quadrature amplitude modulation (dense multi-level constellation)"
+    ),
+    "CPFSK": "CPFSK-like: continuous-phase frequency-shift keying",
+    "GFSK": "GFSK-like: Gaussian-filtered frequency-shift keying",
+    "PAM4": "PAM4-like: 4-level pulse-amplitude modulation",
     "Noise": "Noise-like: broadband stochastic energy with no dominant coherent modulation",
+    "No signal detected": "No coherent signal detected above the DSP noise floor",
 }
 
 
@@ -197,3 +217,147 @@ def render_report_markdown(
         ),
     ]
     return "\n".join(lines) + "\n"
+
+
+def generate_report_with_backend(
+    metrics: SignalMetrics,
+    classification: ClassificationResult,
+    anomaly: AnomalyResult,
+    fs: float,
+) -> tuple[str, list[str], str]:
+    """Generate report text via Ollama when feature-flagged, otherwise deterministic template."""
+    template_summary, template_findings = generate_report_text(
+        metrics=metrics,
+        classification=classification,
+        anomaly=anomaly,
+        fs=fs,
+    )
+    if not (settings.use_ollama_reports or settings.report_backend == "ollama"):
+        return template_summary, template_findings, "template"
+
+    snr_str = f"{metrics.snr_db:.2f} dB" if metrics.snr_db is not None else "N/A"
+    prompt = (
+        "You are an RF signal analyst. Write a concise 3-sentence technical summary using ONLY "
+        "the exact telemetry below (do not invent any numbers):\n"
+        f"- Predicted Modulation: {classification.predicted} "
+        f"({classification.confidence * 100:.1f}%)\n"
+        f"- Model: {classification.model}\n"
+        f"- Estimated SNR: {snr_str}\n"
+        f"- 99% Bandwidth: {metrics.bandwidth_99_hz / 1000.0:.2f} kHz\n"
+        f"- PAPR: {metrics.papr_db:.2f} dB\n"
+        f"- Anomaly Status: {'FLAGGED' if anomaly.is_anomaly else 'NORMAL'} "
+        f"(score={anomaly.score:.3f}, threshold={anomaly.threshold:.3f})\n"
+    )
+    payload = json.dumps(
+        {
+            "model": settings.ollama_model,
+            "prompt": prompt,
+            "stream": False,
+            "options": {"temperature": 0.1},
+        }
+    ).encode("utf-8")
+    req = urllib.request.Request(
+        f"{settings.ollama_base_url.rstrip('/')}/api/generate",
+        data=payload,
+        headers={"Content-Type": "application/json"},
+        method="POST",
+    )
+    try:
+        with urllib.request.urlopen(req, timeout=settings.ollama_timeout_s) as resp:
+            data = json.loads(resp.read().decode("utf-8"))
+            text = str(data.get("response", "")).strip()
+            if len(text) >= 20:
+                return text, template_findings, "ollama"
+    except (urllib.error.URLError, TimeoutError, ValueError, OSError):
+        pass
+
+    return template_summary, template_findings, "template"
+
+
+def _latin1(text: str) -> str:
+    return text.encode("latin-1", "replace").decode("latin-1")
+
+
+def render_report_pdf(
+    report: AnalysisReport,
+    signal_name: str,
+    fs: float,
+) -> bytes:
+    """Render an individual AnalysisReport as a formatted PDF document."""
+    pdf = FPDF(orientation="P", unit="mm", format="A4")
+    pdf.set_margins(18, 18, 18)
+    pdf.set_auto_page_break(auto=True, margin=18)
+    pdf.add_page()
+
+    pdf.set_font("Times", "B", 15)
+    pdf.cell(0, 8, _latin1("RF SPECTRUM INTELLIGENCE REPORT"), new_x="LMARGIN", new_y="NEXT")
+    pdf.set_font("Times", "", 10)
+    pdf.set_text_color(71, 85, 105)
+    pdf.cell(
+        0,
+        5.5,
+        _latin1(
+            f"Signal: {signal_name}  |  Sample Rate: {fs / 1e6:.3f} MHz  |  "
+            f"Report ID: {report.id}"
+        ),
+        new_x="LMARGIN",
+        new_y="NEXT",
+    )
+    pdf.ln(3)
+    pdf.set_draw_color(148, 163, 184)
+    pdf.line(18, pdf.get_y(), 192, pdf.get_y())
+    pdf.ln(5)
+
+    pdf.set_text_color(15, 23, 42)
+    pdf.set_font("Times", "B", 12)
+    pdf.cell(0, 6.5, _latin1("Executive Summary"), new_x="LMARGIN", new_y="NEXT")
+    pdf.set_font("Times", "", 10.5)
+    pdf.multi_cell(0, 5.8, _latin1(report.summary_text))
+    pdf.ln(3)
+
+    pdf.set_font("Times", "B", 12)
+    pdf.cell(0, 6.5, _latin1("Key Findings"), new_x="LMARGIN", new_y="NEXT")
+    pdf.set_font("Times", "", 10)
+    for finding in report.findings:
+        pdf.multi_cell(0, 5.4, _latin1(f"- {finding}"))
+        pdf.ln(0.8)
+    pdf.ln(3)
+
+    pdf.set_font("Times", "B", 12)
+    pdf.cell(
+        0, 6.5, _latin1("Signal Quality & Classification Metrics"), new_x="LMARGIN", new_y="NEXT"
+    )
+    pdf.ln(1.5)
+    snr_str = f"{report.metrics.snr_db:.2f} dB" if report.metrics.snr_db is not None else "N/A"
+    anom_lbl = "FLAGGED" if report.anomaly.is_anomaly else "NORMAL"
+    rows = [
+        (
+            "Predicted Modulation",
+            f"{report.classification.predicted} ({report.classification.confidence * 100:.1f}%)",
+        ),
+        ("Classifier Model", report.classification.model),
+        ("Estimated SNR", f"{snr_str} ({report.metrics.snr_confidence})"),
+        ("99% Occupied Bandwidth", f"{report.metrics.bandwidth_99_hz / 1000.0:.2f} kHz"),
+        ("-3 dB Bandwidth", f"{report.metrics.bandwidth_3db_hz / 1000.0:.2f} kHz"),
+        ("Peak Frequency Offset", f"{report.metrics.peak_freq_hz / 1000.0:.2f} kHz"),
+        (
+            "PAPR / Spectral Entropy",
+            f"{report.metrics.papr_db:.2f} dB / {report.metrics.spectral_entropy:.4f}",
+        ),
+        (
+            "Anomaly Status",
+            f"{anom_lbl} ({report.anomaly.score:.3f} vs {report.anomaly.threshold:.3f})",
+        ),
+    ]
+    pdf.set_font("Times", "", 9.8)
+    for idx, (k, v) in enumerate(rows):
+        pdf.set_fill_color(241, 245, 249) if idx % 2 == 0 else pdf.set_fill_color(255, 255, 255)
+        pdf.cell(64, 6.5, _latin1(k), border=1, fill=True)
+        pdf.cell(110, 6.5, _latin1(v), border=1, fill=True, new_x="LMARGIN", new_y="NEXT")
+
+    pdf.ln(4)
+    pdf.set_font("Times", "I", 9)
+    pdf.set_text_color(100, 116, 139)
+    pdf.multi_cell(0, 4.8, _latin1(report.anomaly.disclaimer))
+
+    return bytes(pdf.output())

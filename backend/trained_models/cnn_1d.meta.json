@@ -1,0 +1,40 @@
+{
+  "model_name": "cnn_1d",
+  "architecture": "AMC1DCNN",
+  "dataset": "DeepSig RadioML 2016.10A",
+  "window_length": 128,
+  "class_order": [
+    "8PSK",
+    "AM-DSB",
+    "AM-SSB",
+    "BPSK",
+    "CPFSK",
+    "GFSK",
+    "PAM4",
+    "QAM16",
+    "QAM64",
+    "QPSK",
+    "WBFM"
+  ],
+  "trained_at": "2026-12-12T09:03:04.705239+00:00",
+  "torch_version": "2.15.0+cpu",
+  "val_accuracy": 0.4998,
+  "metrics": {
+    "all_snr": {
+      "count": 33000,
+      "class_acc": 0.5022,
+      "macro_f1": 0.531,
+      "family_acc": 0.6532,
+      "selective_acc": 0.9493,
+      "coverage": 0.3376
+    },
+    "high_snr_ge10": {
+      "count": 8250,
+      "class_acc": 0.7753,
+      "macro_f1": 0.7695,
+      "family_acc": 0.9154,
+      "selective_acc": 0.9738,
+      "coverage": 0.6067
+    }
+  }
+}

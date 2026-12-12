@@ -50,14 +50,16 @@ FEATURE_NAMES: list[str] = [
 ]
 
 
-def extract_features(iq: np.ndarray, fs: float) -> np.ndarray:
+def extract_features(iq: np.ndarray, fs: float = 1.0) -> np.ndarray:
     """
     Extract fixed-order ML feature vector (29 features) from a complex IQ signal.
 
     Operates on DC-removed, unit-power-normalized IQ so features are invariant to
-    constant amplitude scaling.
+    constant amplitude scaling. Adapts Welch PSD segment length for short windows
+    (e.g. 128-sample RadioML windows use min(64, max(16, N // 2))).
     """
     x = preprocess_for_ml(iq).astype(np.complex128)
+    welch_nperseg = min(64, max(16, len(x) // 2)) if len(x) < 1024 else None
 
     # 1. Instantaneous amplitude
     amp = np.abs(x)
@@ -83,9 +85,9 @@ def extract_features(iq: np.ndarray, fs: float) -> np.ndarray:
     c41 = complex(np.mean((x**3) * np.conj(x)) - 3.0 * c20 * c21)
     c42 = float(np.mean(amp**4) - (abs(c20) ** 2) - 2.0 * (c21**2))
 
-    # 4. Spectral features
-    metrics = compute_signal_metrics(x.astype(np.complex64), fs=fs)
-    _, psd_lin, _ = compute_welch_psd(x, fs=fs)
+    # 4. Spectral features (adaptive Welch nperseg for short windows)
+    metrics = compute_signal_metrics(x.astype(np.complex64), fs=fs, nperseg=welch_nperseg)
+    _, psd_lin, _ = compute_welch_psd(x, fs=fs, nperseg=welch_nperseg)
     psd_pos = np.maximum(psd_lin, _EPS)
     psd_mean = float(np.mean(psd_pos))
     psd_gmean = float(stats.gmean(psd_pos))
@@ -137,4 +139,153 @@ def extract_features(iq: np.ndarray, fs: float) -> np.ndarray:
         logger.warning("Non-finite values detected in extracted features; replacing with 0.0")
         vec = np.nan_to_num(vec, nan=0.0, posinf=0.0, neginf=0.0)
 
+    return vec
+
+
+FEATURE_NAMES_V2: list[str] = FEATURE_NAMES + [
+    # M-th power spectrum peaks (6)
+    "pow2_peak_db",
+    "pow2_peak_pos",
+    "pow4_peak_db",
+    "pow4_peak_pos",
+    "pow8_peak_db",
+    "pow8_peak_pos",
+    # Sideband asymmetry (1)
+    "sideband_asymmetry",
+    # Envelope dynamics (5)
+    "env_dip_frac",
+    "env_ac_lag1",
+    "env_ac_lag4",
+    "env_ac_lag8",
+    "env_subseg_cv",
+    # Instantaneous frequency sub-segment stats (3)
+    "f_inst_subseg_std_mean",
+    "f_inst_subseg_mean_range",
+    "f_inst_const_frac",
+    # I/Q and higher-order moments/cumulants (7)
+    "i_kurtosis",
+    "q_kurtosis",
+    "iq_corr",
+    "rad_mom3",
+    "rad_mom4",
+    "cumulant_c60_abs",
+    "cumulant_c63_abs",
+]
+
+
+def _mth_power_peak(x: np.ndarray, m: int) -> tuple[float, float]:
+    spec = np.abs(np.fft.fftshift(np.fft.fft(x**m, n=512))) ** 2
+    med = float(np.median(spec)) + _EPS
+    pk_idx = int(np.argmax(spec))
+    pk_db = 10.0 * np.log10(float(spec[pk_idx]) / med + _EPS)
+    pk_pos = (pk_idx - 256) / 512.0
+    return float(pk_db), float(pk_pos)
+
+
+def _autocorr_lag(v: np.ndarray, lag: int) -> float:
+    if len(v) <= lag:
+        return 0.0
+    vc = v - np.mean(v)
+    denom = float(np.dot(vc, vc))
+    if denom <= _EPS:
+        return 0.0
+    return float(np.dot(vc[:-lag], vc[lag:]) / denom)
+
+
+def extract_features_v2(iq: np.ndarray, fs: float = 1.0) -> np.ndarray:
+    """Extract 51-feature vector (original 29 + 22 P2 spectral/envelope/cumulant features)."""
+    base = extract_features(iq, fs=fs)
+    x = preprocess_for_ml(iq).astype(np.complex128)
+    amp = np.abs(x)
+
+    # 1. M-th power spectrum peaks (n=512 FFT of x^2, x^4, x^8)
+    p2_db, p2_pos = _mth_power_peak(x, 2)
+    p4_db, p4_pos = _mth_power_peak(x, 4)
+    p8_db, p8_pos = _mth_power_peak(x, 8)
+
+    # 2. Sideband asymmetry (upper vs lower half-spectrum power excluding DC)
+    fft_pow = np.abs(np.fft.fftshift(np.fft.fft(x))) ** 2
+    mid = len(fft_pow) // 2
+    lo_pow = float(np.sum(fft_pow[:mid]))
+    hi_pow = float(np.sum(fft_pow[mid + 1 :]))
+    sideband_asym = abs(hi_pow - lo_pow) / (hi_pow + lo_pow + _EPS)
+
+    # 3. Envelope dynamics
+    amp_mean = float(np.mean(amp)) + _EPS
+    env_dip_frac = float(np.mean(amp < 0.30 * amp_mean))
+    env_ac1 = _autocorr_lag(amp, 1)
+    env_ac4 = _autocorr_lag(amp, 4)
+    env_ac8 = _autocorr_lag(amp, 8)
+    sub_amps = np.array_split(amp, 4)
+    sub_means = np.array([float(np.mean(s)) for s in sub_amps if len(s) > 0])
+    env_subseg_cv = float(np.std(sub_means) / amp_mean) if len(sub_means) > 1 else 0.0
+
+    # 4. Instantaneous frequency sub-segment stats
+    phi = np.unwrap(np.angle(x))
+    f_inst = np.diff(phi) / (2.0 * np.pi)
+    f_inst_c = f_inst - np.mean(f_inst)
+    sub_f = np.array_split(f_inst_c, 4)
+    f_sub_stds = [float(np.std(s)) for s in sub_f if len(s) > 0]
+    f_sub_means = [float(np.mean(s)) for s in sub_f if len(s) > 0]
+    f_subseg_std_mean = float(np.mean(f_sub_stds)) if f_sub_stds else 0.0
+    f_subseg_mean_range = float(max(f_sub_means) - min(f_sub_means)) if f_sub_means else 0.0
+    f_const_frac = (
+        float(np.mean(np.abs(np.diff(f_inst_c)) < 0.005)) if len(f_inst_c) > 1 else 0.0
+    )
+
+    # 5. I/Q stats, radial moments, and 6th-order cumulants C60, C63
+    i_val, q_val = x.real, x.imag
+    i_kurt = float(stats.kurtosis(i_val, fisher=True)) if np.std(i_val) > _EPS else 0.0
+    q_kurt = float(stats.kurtosis(q_val, fisher=True)) if np.std(q_val) > _EPS else 0.0
+    iq_corr = (
+        float(np.corrcoef(i_val, q_val)[0, 1])
+        if (np.std(i_val) > _EPS and np.std(q_val) > _EPS)
+        else 0.0
+    )
+    rad_mom3 = float(np.mean(amp**3))
+    rad_mom4 = float(np.mean(amp**4))
+
+    c20 = complex(np.mean(x**2))
+    c21 = float(np.mean(amp**2))
+    c41 = complex(np.mean((x**3) * np.conj(x)) - 3.0 * c20 * c21)
+    c42 = float(np.mean(amp**4) - (abs(c20) ** 2) - 2.0 * (c21**2))
+    c60 = complex(np.mean(x**6) - 15.0 * c20 * np.mean(x**4) + 30.0 * (c20**3))
+    c63 = complex(
+        np.mean((x**3) * (np.conj(x) ** 3))
+        - 9.0 * c42 * c21
+        - 6.0 * (c21**3)
+        - 3.0 * c41 * np.conj(c20)
+        - 3.0 * np.conj(c41) * c20
+    )
+
+    extra = np.array(
+        [
+            p2_db,
+            p2_pos,
+            p4_db,
+            p4_pos,
+            p8_db,
+            p8_pos,
+            sideband_asym,
+            env_dip_frac,
+            env_ac1,
+            env_ac4,
+            env_ac8,
+            env_subseg_cv,
+            f_subseg_std_mean,
+            f_subseg_mean_range,
+            f_const_frac,
+            i_kurt,
+            q_kurt,
+            iq_corr,
+            rad_mom3,
+            rad_mom4,
+            abs(c60),
+            abs(c63),
+        ],
+        dtype=np.float64,
+    )
+    vec = np.concatenate([base, extra])
+    if not np.all(np.isfinite(vec)):
+        vec = np.nan_to_num(vec, nan=0.0, posinf=0.0, neginf=0.0)
     return vec
