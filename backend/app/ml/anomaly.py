@@ -84,7 +84,7 @@ def save_anomaly_model(
     )
 
 
-@lru_cache(maxsize=2)
+@lru_cache(maxsize=1)
 def load_anomaly_model(models_dir_str: str | None = None) -> tuple[Pipeline, dict[str, Any]]:
     base = Path(models_dir_str) if models_dir_str else settings.trained_models_dir
     model_path = base / "anomaly_iforest.joblib"

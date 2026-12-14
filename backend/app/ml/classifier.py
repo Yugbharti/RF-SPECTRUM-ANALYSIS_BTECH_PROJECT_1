@@ -128,7 +128,7 @@ def save_model_with_metadata(
     meta_path.write_text(json.dumps(meta, indent=2), encoding="utf-8")
 
 
-@lru_cache(maxsize=8)
+@lru_cache(maxsize=1)
 def load_model_and_meta(
     model_name: str,
     models_dir_str: str | None = None,
@@ -172,7 +172,7 @@ FAMILY_MAP: dict[str, str] = {
 }
 
 
-@lru_cache(maxsize=2)
+@lru_cache(maxsize=1)
 def _load_cnn1d_and_meta(models_dir_str: str | None = None) -> tuple[Any, dict[str, Any]]:
     import torch
 

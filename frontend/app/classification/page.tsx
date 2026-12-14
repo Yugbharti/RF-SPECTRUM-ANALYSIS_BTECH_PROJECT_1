@@ -27,7 +27,7 @@ import type {
 export default function ClassificationPage() {
   const [signals, setSignals] = useState<SignalMeta[]>([]);
   const [selectedId, setSelectedId] = useState<string>("");
-  const [modelProfile, setModelProfile] = useState<ModelProfile>("radioml");
+  const [modelProfile, setModelProfile] = useState<ModelProfile>("hybrid_histgb");
   const [rfResult, setRfResult] = useState<ClassificationResult | null>(null);
   const [svmResult, setSvmResult] = useState<ClassificationResult | null>(null);
   const [clfLoading, setClfLoading] = useState(false);
@@ -79,23 +79,40 @@ export default function ClassificationPage() {
   useEffect(() => {
     if (!selectedId) return;
     const c = new AbortController();
-    Promise.all([
-      classifySignal(selectedId, "random_forest", c.signal, modelProfile),
-      classifySignal(selectedId, "svm", c.signal, modelProfile),
-    ])
-      .then(([rf, svm]) => {
+    let cancelled = false;
+    async function runComparison() {
+      try {
+        const rf = await classifySignal(
+          selectedId,
+          "random_forest",
+          c.signal,
+          modelProfile,
+        );
+        if (cancelled) return;
         setRfResult(rf);
+        const svm = await classifySignal(
+          selectedId,
+          "svm",
+          c.signal,
+          modelProfile,
+        );
+        if (cancelled) return;
         setSvmResult(svm);
         setClfError(null);
-      })
-      .catch((err: unknown) => {
+      } catch (err: unknown) {
         if (err instanceof DOMException && err.name === "AbortError") return;
         setClfError(
           err instanceof ApiError ? err.message : "Classification failed.",
         );
-      })
-      .finally(() => setClfLoading(false));
-    return () => c.abort();
+      } finally {
+        if (!cancelled) setClfLoading(false);
+      }
+    }
+    void runComparison();
+    return () => {
+      cancelled = true;
+      c.abort();
+    };
   }, [selectedId, modelProfile]);
 
   return (
