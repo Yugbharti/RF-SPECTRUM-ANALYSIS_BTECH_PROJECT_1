@@ -39,30 +39,30 @@ export function AppShell({ children }: { children: ReactNode }) {
   }, []);
 
   return (
-    <div className="min-h-screen flex flex-col md:flex-row bg-[#0B0E14] text-[#E6EDF3]">
+    <div className="min-h-screen flex flex-col md:flex-row bg-[var(--bg-canvas)] text-[var(--text-primary)]">
       <aside
         aria-label="Primary navigation"
-        className="w-full md:w-56 shrink-0 border-b md:border-b-0 md:border-r border-[#1F2735] bg-[#121722] flex flex-col justify-between"
+        className="w-full md:w-56 shrink-0 border-b md:border-b-0 md:border-r border-[var(--border-subtle)] bg-[var(--bg-surface)] flex flex-col justify-between"
       >
         <div>
-          <div className="px-4 py-4 border-b border-[#1F2735]">
+          <div className="px-4 py-3.5 border-b border-[var(--border-subtle)]">
             <Link
               href="/dashboard"
-              className="flex items-center gap-2.5 focus:outline-none focus:ring-2 focus:ring-[#2DD4BF] rounded"
+              className="flex items-center gap-2.5 focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-signal)] rounded-[var(--radius-sm)]"
             >
-              <BrandLogo className="h-7 w-auto shrink-0 text-[#2DD4BF]" />
-              <div>
-                <span className="text-[10px] font-mono uppercase tracking-widest text-[#2DD4BF]">
-                  RF Workbench
+              <BrandLogo className="h-6 w-auto shrink-0 text-[var(--accent-signal)]" />
+              <div className="min-w-0">
+                <span className="block text-[10px] font-mono tracking-wider text-[var(--text-muted)]">
+                  RF WORKBENCH
                 </span>
-                <span className="block text-sm font-semibold text-[#E6EDF3] leading-tight">
+                <span className="block text-sm font-semibold text-[var(--text-primary)] leading-tight truncate">
                   Spectrum Intelligence
                 </span>
               </div>
             </Link>
           </div>
 
-          <nav className="p-2 flex md:flex-col gap-1 overflow-x-auto">
+          <nav className="p-2 flex md:flex-col gap-0.5 overflow-x-auto">
             {NAV_ITEMS.map((item) => {
               const active =
                 pathname === item.href || pathname.startsWith(`${item.href}/`);
@@ -70,10 +70,10 @@ export function AppShell({ children }: { children: ReactNode }) {
                 <Link
                   key={item.href}
                   href={item.href}
-                  className={`px-3 py-2 rounded text-sm font-medium whitespace-nowrap transition-colors focus:outline-none focus:ring-2 focus:ring-[#2DD4BF] ${
+                  className={`px-3 py-2 text-[13px] font-medium whitespace-nowrap transition-colors rounded-[var(--radius-sm)] md:rounded-l-none md:border-l-2 focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-signal)] ${
                     active
-                      ? "bg-[#2DD4BF]/10 text-[#2DD4BF] border border-[#2DD4BF]/30"
-                      : "text-[#8B949E] hover:text-[#E6EDF3] hover:bg-[#1F2735]/40 border border-transparent"
+                      ? "bg-[var(--bg-elevated)] text-[var(--text-primary)] border-b-2 md:border-b-0 border-[var(--accent-signal)]"
+                      : "text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-elevated)]/50 border-transparent"
                   }`}
                 >
                   {item.label}
@@ -83,39 +83,67 @@ export function AppShell({ children }: { children: ReactNode }) {
           </nav>
         </div>
 
-        <div className="hidden md:block p-4 border-t border-[#1F2735] space-y-2 text-xs">
+        <div className="hidden md:block p-3.5 border-t border-[var(--border-subtle)] space-y-2.5 text-xs">
           <div className="flex items-center justify-between">
-            <span className="text-[#8B949E]">API Status</span>
-            {offline ? (
-              <span className="font-mono text-[#FB7185]">offline</span>
-            ) : health ? (
-              <span className="font-mono text-[#2DD4BF]">online</span>
-            ) : (
-              <span className="font-mono text-[#8B949E]">checking</span>
-            )}
+            <span className="text-[var(--text-secondary)]">Engine</span>
+            <span className="inline-flex items-center gap-1.5 font-mono text-[11px] tabular-nums">
+              <span
+                className={`h-1.5 w-1.5 rounded-full ${
+                  offline
+                    ? "bg-[var(--accent-rose)]"
+                    : health
+                      ? "bg-[var(--accent-emerald)]"
+                      : "bg-[var(--text-muted)]"
+                }`}
+              />
+              <span
+                className={
+                  offline
+                    ? "text-[#fb7185]"
+                    : health
+                      ? "text-[var(--text-primary)]"
+                      : "text-[var(--text-muted)]"
+                }
+              >
+                {offline ? "offline" : health ? "online" : "checking"}
+              </span>
+            </span>
           </div>
           {health && (
-            <div className="font-mono text-[11px] text-[#8B949E] space-y-0.5">
-              <div>
-                DB: {health.database ?? "ok"}
-                {health.alembic_revision
-                  ? ` (${health.alembic_revision.slice(0, 8)})`
-                  : ""}
+            <div className="font-mono text-[11px] text-[var(--text-muted)] space-y-0.5 tabular-nums">
+              <div className="flex justify-between">
+                <span>DB</span>
+                <span className="text-[var(--text-secondary)]">
+                  {health.database ?? "ok"}
+                </span>
               </div>
-              <div>Storage: {health.object_storage ?? "disabled"}</div>
-              <div>
-                RF: {health.models_loaded.random_forest ? "ready" : "missing"}
+              <div className="flex justify-between">
+                <span>Store</span>
+                <span className="text-[var(--text-secondary)]">
+                  {health.object_storage ?? "disabled"}
+                </span>
               </div>
-              <div>SVM: {health.models_loaded.svm ? "ready" : "missing"}</div>
-              <div>
-                IForest: {health.models_loaded.anomaly ? "ready" : "missing"}
+              <div className="flex justify-between">
+                <span>Models</span>
+                <span className="text-[var(--text-secondary)]">
+                  {[
+                    health.models_loaded.random_forest ? "RF" : null,
+                    health.models_loaded.svm ? "SVM" : null,
+                    health.models_loaded.anomaly ? "IF" : null,
+                  ]
+                    .filter(Boolean)
+                    .join(" · ") || "none"}
+                </span>
               </div>
             </div>
           )}
-          <div className="pt-2 border-t border-[#1F2735]">
+          <div className="pt-2.5 border-t border-[var(--border-subtle)]">
             {session?.user ? (
               <div className="flex items-center justify-between gap-2">
-                <span className="truncate text-[#E6EDF3]" title={session.user.email}>
+                <span
+                  className="truncate text-[var(--text-secondary)]"
+                  title={session.user.email}
+                >
                   {session.user.name || session.user.email}
                 </span>
                 <button
@@ -125,7 +153,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                     router.push("/auth/sign-in");
                     router.refresh();
                   }}
-                  className="text-[#FB7185] hover:underline shrink-0"
+                  className="text-[#fb7185] hover:underline shrink-0 text-[11px]"
                 >
                   Sign out
                 </button>
@@ -133,7 +161,7 @@ export function AppShell({ children }: { children: ReactNode }) {
             ) : (
               <Link
                 href="/auth/sign-in"
-                className="text-[#2DD4BF] hover:underline"
+                className="text-[var(--accent-signal)] hover:underline"
               >
                 Sign in
               </Link>
@@ -143,17 +171,16 @@ export function AppShell({ children }: { children: ReactNode }) {
       </aside>
 
       <div className="flex-1 flex flex-col min-w-0">
-        <main className="flex-1 p-4 md:p-6 max-w-[1440px] w-full mx-auto">
+        <main className="flex-1 px-4 py-5 md:px-7 md:py-6 max-w-[1440px] w-full mx-auto">
           {children}
         </main>
-        <footer className="border-t border-[#1F2735] px-4 md:px-6 py-3 text-[11px] text-[#8B949E] flex flex-wrap items-center justify-between gap-2">
+        <footer className="border-t border-[var(--border-subtle)] px-4 md:px-7 py-2.5 text-[11px] text-[var(--text-muted)] flex flex-wrap items-center justify-between gap-2">
           <span>
-            Estimates, not calibrated measurements · Models trained on synthetic
-            IQ data
+            DSP metrics are estimates on finite windows; classifiers trained on
+            RadioML 2016.10A and synthetic IQ.
           </span>
           <span>
-            Anomaly = statistically unusual vs. training data, not malicious
-            activity
+            Anomaly scores reflect statistical deviation from training data.
           </span>
         </footer>
       </div>

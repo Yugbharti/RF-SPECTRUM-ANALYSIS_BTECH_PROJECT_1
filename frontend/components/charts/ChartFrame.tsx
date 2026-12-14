@@ -27,7 +27,7 @@ export function ChartFrame({
     <Panel title={title} subtitle={subtitle} action={action}>
       <div aria-label={ariaLabel} role="region">
         {loading ? (
-          <div className="h-64 flex items-center justify-center bg-[#0B0E14] rounded border border-[#1F2735]">
+          <div className="h-64 flex items-center justify-center instrument-well">
             <Spinner label="Computing trace..." />
           </div>
         ) : error ? (

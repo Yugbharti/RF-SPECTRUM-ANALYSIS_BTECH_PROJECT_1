@@ -31,11 +31,23 @@ async function proxyRequest(
   const hasBody = !["GET", "HEAD"].includes(req.method);
   const body = hasBody ? await req.arrayBuffer() : undefined;
 
-  const upstream = await fetch(targetUrl, {
-    method: req.method,
-    headers,
-    body,
-  });
+  let upstream: Response;
+  try {
+    upstream = await fetch(targetUrl, {
+      method: req.method,
+      headers,
+      body,
+    });
+  } catch (err) {
+    const message = err instanceof Error ? err.message : "Unknown upstream error";
+    return Response.json(
+      {
+        detail: `Backend server unreachable at ${BACKEND_ORIGIN}: ${message}`,
+        code: "bad_gateway",
+      },
+      { status: 502 },
+    );
+  }
 
   const respHeaders = new Headers();
   const upCt = upstream.headers.get("content-type");

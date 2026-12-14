@@ -67,40 +67,28 @@ function ReportDetailContent() {
   return (
     <AppShell>
       <div className="space-y-6">
-        <header className="flex flex-wrap items-center justify-between gap-4 border-b border-[#1F2735] pb-4">
+        <header className="flex flex-wrap items-center justify-between gap-4 border-b border-[var(--border-subtle)] pb-4">
           <div>
-            <h1 className="text-xl font-semibold text-[#E6EDF3]">
+            <h1 className="text-lg font-semibold tracking-tight text-[var(--text-primary)]">
               Signal Intelligence Report
             </h1>
             {meta && report && (
-              <p className="text-xs font-mono text-[#8B949E] mt-1">
+              <p className="text-xs font-mono text-[var(--text-secondary)] mt-0.5 tabular-nums">
                 {meta.name} · Generated {fmtDate(report.created_at)}
               </p>
             )}
           </div>
           <div className="flex flex-wrap items-center gap-2">
-            <Link
-              href={`/analyzer/${signalId}`}
-              className="px-3 py-1.5 rounded border border-[#1F2735] text-xs text-[#E6EDF3] hover:border-[#2DD4BF]"
-            >
+            <Link href={`/analyzer/${signalId}`} className="btn-secondary">
               Back to Analyzer
             </Link>
-            <a
-              href={getReportDownloadUrl(signalId, "pdf")}
-              className="px-3 py-1.5 rounded bg-[#2DD4BF] text-[#0B0E14] text-xs font-semibold hover:opacity-90"
-            >
+            <a href={getReportDownloadUrl(signalId, "pdf")} className="btn-primary">
               Download PDF
             </a>
-            <a
-              href={getReportDownloadUrl(signalId, "md")}
-              className="px-3 py-1.5 rounded border border-[#1F2735] text-xs text-[#E6EDF3] hover:border-[#2DD4BF]"
-            >
+            <a href={getReportDownloadUrl(signalId, "md")} className="btn-secondary">
               Download Markdown
             </a>
-            <a
-              href={getReportDownloadUrl(signalId, "json")}
-              className="px-3 py-1.5 rounded border border-[#1F2735] text-xs text-[#E6EDF3] hover:border-[#2DD4BF]"
-            >
+            <a href={getReportDownloadUrl(signalId, "json")} className="btn-secondary">
               Download JSON
             </a>
           </div>

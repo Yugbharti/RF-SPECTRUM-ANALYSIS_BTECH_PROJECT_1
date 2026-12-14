@@ -105,27 +105,20 @@ export default function HistoryPage() {
   return (
     <AppShell>
       <div className="space-y-6">
-        <header className="flex flex-wrap items-end justify-between gap-4 border-b border-[#1F2735] pb-4">
+        <header className="flex flex-wrap items-end justify-between gap-4 border-b border-[var(--border-subtle)] pb-4">
           <div>
-            <h1 className="text-xl font-semibold text-[#E6EDF3]">
-              Analysis History & Signal Comparison
+            <h1 className="text-lg font-semibold tracking-tight text-[var(--text-primary)]">
+              Analysis History &amp; Signal Comparison
             </h1>
-            <p className="text-sm text-[#8B949E] mt-1">
-              Filter past analyses, compare two signals side-by-side, or export
-              results.
+            <p className="text-xs text-[var(--text-secondary)] mt-0.5">
+              Filter past analyses, compare two signals side-by-side, or export results.
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
-            <a
-              href={getHistoryExportUrl("csv")}
-              className="px-3 py-1.5 rounded border border-[#1F2735] text-xs font-medium text-[#E6EDF3] hover:border-[#2DD4BF]"
-            >
+            <a href={getHistoryExportUrl("csv")} className="btn-secondary">
               Export CSV
             </a>
-            <a
-              href={getHistoryExportUrl("json")}
-              className="px-3 py-1.5 rounded border border-[#1F2735] text-xs font-medium text-[#E6EDF3] hover:border-[#2DD4BF]"
-            >
+            <a href={getHistoryExportUrl("json")} className="btn-secondary">
               Export JSON
             </a>
           </div>

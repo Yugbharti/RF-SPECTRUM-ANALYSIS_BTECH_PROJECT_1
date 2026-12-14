@@ -101,15 +101,14 @@ export default function ClassificationPage() {
   return (
     <AppShell>
       <div className="space-y-6">
-        <header className="border-b border-[#1F2735] pb-4">
-          <h1 className="text-xl font-semibold text-[#E6EDF3]">
-            Modulation Classification & Model Evaluation
+        <header className="border-b border-[var(--border-subtle)] pb-4">
+          <h1 className="text-lg font-semibold tracking-tight text-[var(--text-primary)]">
+            Modulation Classification &amp; Model Evaluation
           </h1>
-          <p className="text-sm text-[#8B949E] mt-1">
-            Compare Random Forest and RBF SVM predictions and inspect held-out
-            test performance.
+          <p className="text-xs text-[var(--text-secondary)] mt-0.5">
+            Compare Random Forest and RBF SVM predictions and inspect held-out test performance.
           </p>
-          <p className="text-xs text-[#F59E0B] mt-2">
+          <p className="text-xs text-[var(--accent-amber)] mt-2">
             Model trained on {evalData?.dataset?.name ?? "RadioML 2016.10A"}{" "}
             (synthetic benchmark{evalData?.dataset?.license ? `, ${evalData.dataset.license}` : ""}).
             Results on real recordings may differ.
@@ -127,7 +126,7 @@ export default function ClassificationPage() {
                 onChange={(e) =>
                   setModelProfile(e.target.value as ModelProfile)
                 }
-                className="rounded bg-[#0B0E14] border border-[#1F2735] px-3 py-1.5 text-xs text-[#E6EDF3]"
+                className="field-select"
               >
                 <option value="radioml">RadioML 2016.10A RF (Default)</option>
                 <option value="histgb">HistGB (51 Features)</option>

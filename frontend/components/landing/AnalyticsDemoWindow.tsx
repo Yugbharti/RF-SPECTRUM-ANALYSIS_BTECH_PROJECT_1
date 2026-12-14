@@ -161,15 +161,13 @@ export function AnalyticsDemoWindow() {
   });
 
   return (
-    <div className="rounded-xl border border-[#2DD4BF]/40 bg-[#0B0E14]/95 backdrop-blur-md shadow-2xl overflow-hidden text-left">
-      {/* Window Chrome */}
-      <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-2.5 border-b border-[#1F2735] bg-[#121722]/95">
+    <div className="rounded-[var(--radius-md)] border border-[var(--border-strong)] bg-[var(--bg-surface)]/95 shadow-2xl overflow-hidden text-left">
+      {/* Instrument Header */}
+      <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-2.5 border-b border-[var(--border-subtle)] bg-[var(--bg-elevated)]">
         <div className="flex items-center gap-2">
-          <span className="h-2.5 w-2.5 rounded-full bg-[#FB7185]/80" />
-          <span className="h-2.5 w-2.5 rounded-full bg-[#F59E0B]/80" />
-          <span className="h-2.5 w-2.5 rounded-full bg-[#2DD4BF]/80" />
-          <span className="ml-1.5 text-[11px] font-mono text-[#8B949E]">
-            Interactive Demo · Signal Workbench
+          <span className="h-2 w-2 rounded-full bg-[var(--accent-signal)]" />
+          <span className="text-[11px] font-mono text-[var(--text-secondary)] tracking-tight">
+            VSA-128 · Baseband Inspector
           </span>
         </div>
 
@@ -179,10 +177,10 @@ export function AnalyticsDemoWindow() {
               key={p.id}
               type="button"
               onClick={() => setActiveId(p.id)}
-              className={`px-2 py-1 rounded text-[11px] font-mono transition-colors ${
+              className={`px-2 py-1 rounded-[var(--radius-sm)] text-[11px] font-mono transition-colors ${
                 p.id === preset.id
-                  ? "bg-[#2DD4BF]/20 text-[#2DD4BF] border border-[#2DD4BF]/50"
-                  : "text-[#8B949E] hover:text-[#E6EDF3] border border-transparent"
+                  ? "bg-[var(--accent-signal-dim)] text-[var(--accent-signal)] border border-[var(--accent-signal)]/40"
+                  : "text-[var(--text-secondary)] hover:text-[var(--text-primary)] border border-transparent"
               }`}
             >
               {p.label}
@@ -191,45 +189,45 @@ export function AnalyticsDemoWindow() {
         </div>
       </div>
 
-      <div className="p-4 space-y-3.5">
-        {/* Metrics Strip */}
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 font-mono">
-          <div className="rounded border border-[#1F2735] bg-[#121722]/80 px-3 py-2">
-            <div className="text-[10px] font-sans text-[#8B949E]">
+      <div className="p-4 space-y-3">
+        {/* Unified Readout Strip */}
+        <div className="grid grid-cols-2 sm:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-[var(--border-subtle)] border border-[var(--border-subtle)] rounded-[var(--radius-sm)] bg-[var(--bg-inset)] font-mono tabular-nums">
+          <div className="px-3 py-2">
+            <div className="text-[10px] font-sans text-[var(--text-muted)]">
               Predicted
             </div>
-            <div className="text-sm font-semibold text-[#2DD4BF]">
+            <div className="text-sm font-semibold text-[var(--accent-signal)]">
               {preset.modulation}{" "}
-              <span className="text-xs text-[#E6EDF3]">
+              <span className="text-xs text-[var(--text-primary)]">
                 ({preset.confidence})
               </span>
             </div>
           </div>
-          <div className="rounded border border-[#1F2735] bg-[#121722]/80 px-3 py-2">
-            <div className="text-[10px] font-sans text-[#8B949E]">
+          <div className="px-3 py-2">
+            <div className="text-[10px] font-sans text-[var(--text-muted)]">
               Est. SNR
             </div>
-            <div className="text-sm font-semibold text-[#E6EDF3]">
+            <div className="text-sm font-semibold text-[var(--text-primary)]">
               {preset.snr}
             </div>
           </div>
-          <div className="rounded border border-[#1F2735] bg-[#121722]/80 px-3 py-2">
-            <div className="text-[10px] font-sans text-[#8B949E]">
-              99% Bandwidth
+          <div className="px-3 py-2">
+            <div className="text-[10px] font-sans text-[var(--text-muted)]">
+              99% OBW
             </div>
-            <div className="text-sm font-semibold text-[#E6EDF3]">
+            <div className="text-sm font-semibold text-[var(--text-primary)]">
               {preset.bw99}
             </div>
           </div>
-          <div className="rounded border border-[#1F2735] bg-[#121722]/80 px-3 py-2">
-            <div className="text-[10px] font-sans text-[#8B949E]">
+          <div className="px-3 py-2">
+            <div className="text-[10px] font-sans text-[var(--text-muted)]">
               Anomaly
             </div>
             <div
               className={`text-sm font-semibold ${
                 preset.anomalyStatus === "FLAGGED"
-                  ? "text-[#FB7185]"
-                  : "text-[#2DD4BF]"
+                  ? "text-[#fb7185]"
+                  : "text-[var(--accent-emerald)]"
               }`}
             >
               {preset.anomalyStatus} ({preset.anomalyScore})

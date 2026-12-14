@@ -16,19 +16,19 @@ export function Panel({
   className = "",
 }: PanelProps) {
   return (
-    <section
-      className={`border border-[#1F2735] bg-[#121722] rounded-md ${className}`}
-    >
+    <section className={`instrument-panel ${className}`}>
       {(title || action) && (
-        <header className="flex items-center justify-between gap-3 px-4 py-3 border-b border-[#1F2735]">
+        <header className="flex flex-wrap items-center justify-between gap-3 px-4 py-2.5 border-b border-[var(--border-subtle)]">
           <div>
             {title && (
-              <h2 className="text-sm font-semibold tracking-tight text-[#E6EDF3]">
+              <h2 className="text-[13px] font-semibold tracking-tight text-[var(--text-primary)]">
                 {title}
               </h2>
             )}
             {subtitle && (
-              <p className="text-xs text-[#8B949E] mt-0.5">{subtitle}</p>
+              <p className="text-xs text-[var(--text-secondary)] mt-0.5">
+                {subtitle}
+              </p>
             )}
           </div>
           {action && <div className="shrink-0">{action}</div>}

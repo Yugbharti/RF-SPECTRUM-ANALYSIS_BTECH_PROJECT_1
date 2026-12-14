@@ -15,34 +15,34 @@ const Plot = dynamic(
   {
     ssr: false,
     loading: () => (
-      <div className="h-64 w-full rounded bg-[#0B0E14] animate-pulse motion-reduce:animate-none border border-[#1F2735]" />
+      <div className="h-64 w-full rounded-[var(--radius-sm)] bg-[var(--bg-inset)] animate-pulse motion-reduce:animate-none border border-[var(--border-subtle)]" />
     ),
   },
 );
 
 export const BASE_LAYOUT: Partial<Layout> = {
-  paper_bgcolor: "#121722",
-  plot_bgcolor: "#0B0E14",
+  paper_bgcolor: "#10151d",
+  plot_bgcolor: "#0b0f15",
   font: {
-    color: "#E6EDF3",
-    family: '"Inter", "Segoe UI", system-ui, sans-serif',
+    color: "#e6edf5",
+    family: '"IBM Plex Sans", "Segoe UI", system-ui, sans-serif',
     size: 11,
   },
   margin: { l: 56, r: 20, t: 24, b: 44 },
   xaxis: {
-    gridcolor: "#1F2735",
-    zerolinecolor: "#1F2735",
-    linecolor: "#1F2735",
+    gridcolor: "#1e2736",
+    zerolinecolor: "#1e2736",
+    linecolor: "#2c394f",
   },
   yaxis: {
-    gridcolor: "#1F2735",
-    zerolinecolor: "#1F2735",
-    linecolor: "#1F2735",
+    gridcolor: "#1e2736",
+    zerolinecolor: "#1e2736",
+    linecolor: "#2c394f",
   },
   hoverlabel: {
-    bgcolor: "#121722",
-    bordercolor: "#2DD4BF",
-    font: { color: "#E6EDF3", size: 11 },
+    bgcolor: "#10151d",
+    bordercolor: "#2dd4bf",
+    font: { color: "#e6edf5", size: 11 },
   },
 };
 

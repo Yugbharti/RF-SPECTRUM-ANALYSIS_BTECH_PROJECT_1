@@ -39,21 +39,17 @@ export default function DashboardPage() {
 
   return (
     <AppShell>
-      <div className="space-y-6">
-        <header className="flex flex-wrap items-end justify-between gap-4 border-b border-[#1F2735] pb-4">
+      <div className="space-y-5">
+        <header className="flex flex-wrap items-end justify-between gap-4 border-b border-[var(--border-subtle)] pb-4">
           <div>
-            <h1 className="text-xl font-semibold text-[#E6EDF3]">
-              RF Spectrum Intelligence Dashboard
+            <h1 className="text-lg font-semibold tracking-tight text-[var(--text-primary)]">
+              Spectrum Workbench
             </h1>
-            <p className="text-sm text-[#8B949E] mt-1">
-              Overview of stored IQ captures, modulation classifications, and
-              anomaly flags.
+            <p className="text-xs text-[var(--text-secondary)] mt-0.5">
+              Persisted IQ captures, modulation classifications, and anomaly flags.
             </p>
           </div>
-          <Link
-            href="/analyzer"
-            className="px-4 py-2 rounded bg-[#2DD4BF] text-[#0B0E14] text-xs font-semibold hover:opacity-90 focus:outline-none focus:ring-2 focus:ring-[#2DD4BF]"
-          >
+          <Link href="/analyzer" className="btn-primary">
             New Signal Analysis
           </Link>
         </header>
@@ -64,22 +60,34 @@ export default function DashboardPage() {
           <ErrorState message={error} />
         ) : stats ? (
           <>
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-              <Panel title="Signals Stored">
-                <div className="text-2xl font-mono font-semibold text-[#E6EDF3]">
+            <div
+              aria-label="Workbench summary"
+              className="readout-strip grid-cols-1 sm:grid-cols-3 divide-y sm:divide-y-0 sm:divide-x divide-[var(--border-subtle)]"
+            >
+              <div className="px-4 py-3">
+                <div className="text-[11px] text-[var(--text-muted)]">
+                  Signals Stored
+                </div>
+                <div className="text-2xl font-mono font-semibold tabular-nums text-[var(--text-primary)] mt-1">
                   {stats.total_signals}
                 </div>
-              </Panel>
-              <Panel title="Analyses Completed">
-                <div className="text-2xl font-mono font-semibold text-[#2DD4BF]">
+              </div>
+              <div className="px-4 py-3">
+                <div className="text-[11px] text-[var(--text-muted)]">
+                  Analyses Completed
+                </div>
+                <div className="text-2xl font-mono font-semibold tabular-nums text-[var(--accent-signal)] mt-1">
                   {stats.total_analyses}
                 </div>
-              </Panel>
-              <Panel title="Anomalies Flagged">
-                <div className="text-2xl font-mono font-semibold text-[#FB7185]">
+              </div>
+              <div className="px-4 py-3">
+                <div className="text-[11px] text-[var(--text-muted)]">
+                  Anomalies Flagged
+                </div>
+                <div className="text-2xl font-mono font-semibold tabular-nums text-[#fb7185] mt-1">
                   {stats.anomaly_count}
                 </div>
-              </Panel>
+              </div>
             </div>
 
             <div className="grid grid-cols-1 xl:grid-cols-2 gap-4">
@@ -89,8 +97,8 @@ export default function DashboardPage() {
               >
                 {classLabels.length === 0 ? (
                   <EmptyState
-                    title="No classifications yet"
-                    message="Generate or upload a signal and run Analyze to populate class distribution."
+                    title="No classifications recorded"
+                    message="Upload or synthesize an IQ capture and run Analyze to populate class counts."
                   />
                 ) : (
                   <Plot
@@ -99,7 +107,7 @@ export default function DashboardPage() {
                         x: classLabels,
                         y: classCounts,
                         type: "bar",
-                        marker: { color: "#2DD4BF" },
+                        marker: { color: "#2dd4bf" },
                       },
                     ]}
                     layout={{
@@ -122,40 +130,40 @@ export default function DashboardPage() {
                 {stats.recent_activity.length === 0 ? (
                   <EmptyState
                     title="No recent analyses"
-                    message="Start in the Analyzer to inspect a sample or generate a synthetic signal."
+                    message="Open the Analyzer to inspect a sample or synthesize a test waveform."
                     action={
-                      <Link
-                        href="/analyzer"
-                        className="inline-block px-3 py-1.5 rounded bg-[#2DD4BF] text-[#0B0E14] text-xs font-semibold"
-                      >
-                        Go to Analyzer
+                      <Link href="/analyzer" className="btn-primary">
+                        Open Analyzer
                       </Link>
                     }
                   />
                 ) : (
                   <div className="overflow-x-auto">
-                    <table className="w-full text-left text-xs">
+                    <table className="w-full text-left text-xs tabular-nums">
                       <thead>
-                        <tr className="border-b border-[#1F2735] text-[#8B949E]">
-                          <th className="py-2 pr-3">Signal</th>
-                          <th className="py-2 pr-3">Class</th>
-                          <th className="py-2 pr-3">Conf.</th>
-                          <th className="py-2 pr-3">SNR</th>
-                          <th className="py-2">When</th>
+                        <tr className="border-b border-[var(--border-subtle)] text-[var(--text-muted)]">
+                          <th className="py-2 pr-3 font-medium">Signal</th>
+                          <th className="py-2 pr-3 font-medium">Class</th>
+                          <th className="py-2 pr-3 font-medium">Conf.</th>
+                          <th className="py-2 pr-3 font-medium">SNR</th>
+                          <th className="py-2 font-medium">Timestamp</th>
                         </tr>
                       </thead>
-                      <tbody className="divide-y divide-[#1F2735]/60">
+                      <tbody className="divide-y divide-[var(--border-subtle)]/70">
                         {stats.recent_activity.map((item) => (
-                          <tr key={item.analysis_id}>
+                          <tr
+                            key={item.analysis_id}
+                            className="hover:bg-[var(--bg-elevated)]/40 transition-colors"
+                          >
                             <td className="py-2 pr-3">
                               <Link
                                 href={`/analyzer/${item.signal_id}`}
-                                className="text-[#E6EDF3] hover:text-[#2DD4BF]"
+                                className="text-[var(--text-primary)] hover:text-[var(--accent-signal)]"
                               >
                                 {item.signal_name}
                               </Link>
                             </td>
-                            <td className="py-2 pr-3 font-mono text-[#2DD4BF]">
+                            <td className="py-2 pr-3 font-mono text-[var(--accent-signal)]">
                               {item.predicted}
                             </td>
                             <td className="py-2 pr-3 font-mono">
@@ -164,7 +172,7 @@ export default function DashboardPage() {
                             <td className="py-2 pr-3 font-mono">
                               {fmtDb(item.snr_db)}
                             </td>
-                            <td className="py-2 font-mono text-[#8B949E]">
+                            <td className="py-2 font-mono text-[var(--text-muted)]">
                               {fmtDate(item.created_at)}
                             </td>
                           </tr>

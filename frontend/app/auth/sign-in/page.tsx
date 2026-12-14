@@ -55,45 +55,45 @@ export default function SignInPage() {
   }
 
   return (
-    <main className="min-h-screen bg-[#0B0E14] text-[#E6EDF3] flex items-center justify-center p-4">
-      <div className="w-full max-w-sm border border-[#1F2735] bg-[#121722] rounded-md p-6 space-y-5">
+    <main className="min-h-screen bg-[var(--bg-canvas)] text-[var(--text-primary)] flex items-center justify-center p-4">
+      <div className="w-full max-w-sm instrument-panel p-6 space-y-5">
         <div className="flex items-center gap-3">
-          <BrandLogo className="h-8 w-auto shrink-0 text-[#2DD4BF]" />
+          <BrandLogo className="h-7 w-auto shrink-0 text-[var(--accent-signal)]" />
           <div>
-            <span className="text-xs font-mono uppercase tracking-widest text-[#2DD4BF]">
-              RF Workbench
+            <span className="text-[10px] font-mono tracking-wider text-[var(--text-muted)]">
+              RF WORKBENCH
             </span>
-            <h1 className="text-xl font-semibold">Sign in</h1>
+            <h1 className="text-lg font-semibold leading-tight">Sign in</h1>
           </div>
         </div>
-        <p className="text-xs text-[#8B949E]">
-          Sign in with Neon Auth to access the Signal Analyzer and History.
+        <p className="text-xs text-[var(--text-secondary)]">
+          Sign in to access the Signal Analyzer and History.
         </p>
 
-        <form onSubmit={handleSubmit} className="space-y-4">
-          <label className="block space-y-1.5 text-xs">
-            <span className="text-[#8B949E]">Email</span>
+        <form onSubmit={handleSubmit} className="space-y-3.5">
+          <label className="block space-y-1 text-xs">
+            <span className="text-[var(--text-secondary)]">Email</span>
             <input
               type="email"
               required
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              className="w-full rounded bg-[#0B0E14] border border-[#1F2735] px-3 py-2 text-sm text-[#E6EDF3] focus:outline-none focus:ring-2 focus:ring-[#2DD4BF]"
+              className="field-input"
             />
           </label>
-          <label className="block space-y-1.5 text-xs">
-            <span className="text-[#8B949E]">Password</span>
+          <label className="block space-y-1 text-xs">
+            <span className="text-[var(--text-secondary)]">Password</span>
             <input
               type="password"
               required
               value={password}
               onChange={(e) => setPassword(e.target.value)}
-              className="w-full rounded bg-[#0B0E14] border border-[#1F2735] px-3 py-2 text-sm text-[#E6EDF3] focus:outline-none focus:ring-2 focus:ring-[#2DD4BF]"
+              className="field-input"
             />
           </label>
 
           {error && (
-            <p className="text-xs text-[#FB7185]" role="alert">
+            <p className="text-xs text-[#fb7185]" role="alert">
               {error}
             </p>
           )}
@@ -101,25 +101,25 @@ export default function SignInPage() {
           <button
             type="submit"
             disabled={loading || googleLoading}
-            className="w-full py-2 rounded bg-[#2DD4BF] text-[#0B0E14] text-sm font-semibold hover:opacity-90 disabled:opacity-50"
+            className="btn-primary w-full py-2"
           >
             {loading ? "Signing in..." : "Sign in"}
           </button>
         </form>
 
-        <div className="relative flex items-center py-1">
-          <div className="flex-grow border-t border-[#1F2735]" />
-          <span className="shrink mx-3 text-[11px] uppercase tracking-wider text-[#8B949E]">
+        <div className="relative flex items-center py-0.5">
+          <div className="flex-grow border-t border-[var(--border-subtle)]" />
+          <span className="shrink mx-3 text-[11px] text-[var(--text-muted)]">
             or
           </span>
-          <div className="flex-grow border-t border-[#1F2735]" />
+          <div className="flex-grow border-t border-[var(--border-subtle)]" />
         </div>
 
         <button
           type="button"
           disabled={loading || googleLoading}
           onClick={handleGoogleSignIn}
-          className="w-full py-2 px-3 rounded border border-[#1F2735] bg-[#0B0E14] text-sm font-medium text-[#E6EDF3] hover:border-[#2DD4BF] disabled:opacity-50 flex items-center justify-center gap-2.5 transition-colors"
+          className="btn-secondary w-full py-2"
         >
           <svg className="h-4 w-4" viewBox="0 0 24 24" aria-hidden="true">
             <path
@@ -142,9 +142,9 @@ export default function SignInPage() {
           <span>{googleLoading ? "Redirecting to Google..." : "Continue with Google"}</span>
         </button>
 
-        <p className="text-xs text-[#8B949E] text-center">
+        <p className="text-xs text-[var(--text-secondary)] text-center">
           No account yet?{" "}
-          <Link href="/auth/sign-up" className="text-[#2DD4BF] hover:underline">
+          <Link href="/auth/sign-up" className="text-[var(--accent-signal)] hover:underline">
             Create account
           </Link>
         </p>

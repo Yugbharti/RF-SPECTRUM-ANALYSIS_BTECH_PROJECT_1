@@ -86,12 +86,12 @@ function MultiSignalContent() {
   return (
     <AppShell>
       <div className="space-y-6">
-        <header className="flex flex-wrap items-center justify-between gap-4 border-b border-[#1F2735] pb-4">
+        <header className="flex flex-wrap items-center justify-between gap-4 border-b border-[var(--border-subtle)] pb-4">
           <div>
-            <h1 className="text-xl font-semibold text-[#E6EDF3]">
+            <h1 className="text-lg font-semibold tracking-tight text-[var(--text-primary)]">
               Multi-Signal Analysis
             </h1>
-            <p className="text-xs text-[#8B949E] mt-1">
+            <p className="text-xs text-[var(--text-secondary)] mt-0.5">
               Overlay Welch PSD spectra and run simultaneous modulation &amp; anomaly profiling across 2–6 captures.
             </p>
           </div>
@@ -100,7 +100,7 @@ function MultiSignalContent() {
               aria-label="Select classifier model"
               value={model}
               onChange={(e) => setModel(e.target.value as AnalyzerModelName)}
-              className="px-2.5 py-1.5 rounded bg-[#0B0E14] border border-[#1F2735] text-xs text-[#E6EDF3]"
+              className="field-select"
             >
               <option value="hybrid_histgb">Hybrid HistGB (51-feat)</option>
               <option value="histgb">HistGB (51-feat)</option>
@@ -113,7 +113,7 @@ function MultiSignalContent() {
               type="button"
               onClick={handleRun}
               disabled={running || selectedIds.length < 2}
-              className="px-3.5 py-1.5 rounded bg-[#2DD4BF] text-[#0B0E14] text-xs font-semibold hover:opacity-90 disabled:opacity-50"
+              className="btn-primary"
             >
               {running ? "Analyzing..." : `Analyze ${selectedIds.length} Signals`}
             </button>
